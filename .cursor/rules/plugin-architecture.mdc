@@ -1,0 +1,42 @@
+---
+description: File structure, plugin headers, hooks, and activation/deactivation/uninstall lifecycle
+globs: ["**/*.php"]
+alwaysApply: false
+---
+
+# Plugin Architecture
+
+- The main plugin file lives at the plugin root and contains the required header block: `Plugin Name`, `Description`, `Version`, `Requires at least`, `Requires PHP`, `Author`, `License`, `Text Domain`. Example:
+  ```php
+  /**
+   * Plugin Name:       WP Superpowers
+   * Description:       Short description of what WP Superpowers does.
+   * Version:           1.0.0
+   * Requires at least: 6.4
+   * Requires PHP:      7.4
+   * Author:            Your Name
+   * License:           GPL v2 or later
+   * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
+   * Text Domain:       wp-superpowers
+   */
+  ```
+- Keep the main file thin: define constants (`WP_SUPERPOWERS_VERSION`, `WP_SUPERPOWERS_PATH`, `WP_SUPERPOWERS_URL`) and bootstrap a single core class. Put actual logic in `includes/`.
+- Suggested layout:
+  ```
+  wp-superpowers/
+    wp-superpowers.php
+    includes/
+      class-plugin.php
+      class-activator.php
+      class-deactivator.php
+    admin/
+    public/
+    languages/
+    uninstall.php
+    readme.txt
+  ```
+- Register `register_activation_hook()` / `register_deactivation_hook()` in the main file. Anything that should run only on full removal (dropping tables, deleting options) belongs in `uninstall.php`, guarded by `if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) { exit; }`.
+- Hook into WordPress via `add_action()`/`add_filter()` inside class constructors or an `init()` method. Never run side-effecting code at the top level of a file outside a hook callback.
+- Favor composition over deep inheritance; one class per file, named `class-{name}.php` (or PSR-4 autoloaded namespaces if using Composer).
+- If using Composer, autoload with PSR-4 and prefix or scope third-party dependencies (e.g. with Strauss) to avoid collisions with other plugins' copies of the same libraries.
+- For REST endpoints, follow `WP_REST_Controller` conventions and namespace routes as `wp-superpowers/v1/...`.

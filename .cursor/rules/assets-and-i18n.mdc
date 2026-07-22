@@ -1,0 +1,15 @@
+---
+description: Enqueuing scripts/styles correctly and internationalizing strings
+globs: ["**/*.php", "**/*.js"]
+alwaysApply: false
+---
+
+# Assets & Internationalization
+
+- Enqueue CSS/JS only through `wp_enqueue_script()` / `wp_enqueue_style()`, hooked to `wp_enqueue_scripts` (front end), `admin_enqueue_scripts` (admin), or `enqueue_block_editor_assets` (block editor). Never hardcode `<script>`/`<link>` tags in templates.
+- Always version enqueued assets (`WP_SUPERPOWERS_VERSION` or a `filemtime()` hash) for cache busting, and declare the correct dependency array (e.g. `['wp-element', 'wp-i18n']` for block-editor scripts).
+- Pass dynamic data to JS with `wp_localize_script()` or `wp_add_inline_script()`. Never inline raw PHP variables directly into `.js` files.
+- Load the text domain with `load_plugin_textdomain()` on `init` (not required if the plugin is hosted on WordPress.org with `Requires at least: 4.6`, since translations then load automatically).
+- Wrap every user-facing string in a translation function using the plugin's text domain: `__()`, `_e()`, `esc_html__()`, `esc_html_e()`, `_n()` for plurals, `_x()` for context.
+- The text domain argument must be a literal string matching the plugin slug, never a variable, so translation-extraction tools can parse it.
+- In JavaScript (block editor / React code), use `__()` from `@wordpress/i18n` with the same text domain.

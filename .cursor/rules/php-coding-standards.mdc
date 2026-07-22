@@ -1,0 +1,19 @@
+---
+description: WordPress PHP Coding Standards (WPCS) style rules
+globs: ["**/*.php"]
+alwaysApply: false
+---
+
+# PHP Coding Standards (WordPress)
+
+- Indent with tabs, not spaces. Put a space inside parentheses: `if ( $foo ) {`.
+- Use Yoda conditions for comparisons: `if ( true === $foo )`, not `if ( $foo === true )`.
+- Naming: `snake_case` for functions, variables, and file names; `Capitalized_Snake_Case` for class names unless using PSR-4 namespaces, in which case use `PascalCase`.
+- Every function, class, and hook callback gets a docblock with `@param`, `@return`, and `@since`.
+- Always use braces, even for one-line `if`/`else`/`foreach` statements.
+- Use `elseif`, never `else if`.
+- Don't include a closing `?>` tag at the end of a pure-PHP file.
+- Avoid `extract()`, `eval()`, `create_function()`, and the `@` error-suppression operator.
+- Use strict comparisons (`===`, `!==`) unless loose comparison is explicitly required.
+- Prefer `wp_json_encode()` over the native `json_encode()`.
+- Run PHP_CodeSniffer with the `WordPress` ruleset (WPCS) before committing; fix or explicitly justify every warning.

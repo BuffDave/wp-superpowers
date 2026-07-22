@@ -1,0 +1,131 @@
+<?php
+/**
+ * Maintenance Mode module.
+ *
+ * @package WP_Superpowers
+ */
+
+namespace WP_Superpowers\Modules\SeoUtility\MaintenanceMode;
+
+use WP_Superpowers\Core\AbstractModule;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Show a coming-soon / maintenance page to visitors.
+ *
+ * @since 1.0.0
+ */
+class Module extends AbstractModule {
+
+	/**
+	 * {@inheritdoc}
+	 */
+	public function id(): string {
+		return 'maintenance-mode';
+	}
+
+	/**
+	 * {@inheritdoc}
+	 */
+	public function name(): string {
+		return __( 'Maintenance Mode', 'wp-superpowers' );
+	}
+
+	/**
+	 * {@inheritdoc}
+	 */
+	public function description(): string {
+		return __( 'Show a coming-soon or maintenance page to visitors while you work.', 'wp-superpowers' );
+	}
+
+	/**
+	 * {@inheritdoc}
+	 */
+	public function category(): string {
+		return 'seo-utility';
+	}
+
+	/**
+	 * {@inheritdoc}
+	 */
+	public function settings_schema(): array {
+		return array(
+			'enabled'  => array(
+				'type'        => 'boolean',
+				'label'       => __( 'Enable maintenance page', 'wp-superpowers' ),
+				'default'     => false,
+				'description' => __( 'Logged-in administrators always bypass the page.', 'wp-superpowers' ),
+			),
+			'title'    => array(
+				'type'    => 'string',
+				'label'   => __( 'Page title', 'wp-superpowers' ),
+				'default' => __( 'Coming Soon', 'wp-superpowers' ),
+			),
+			'message'  => array(
+				'type'    => 'string',
+				'label'   => __( 'Message', 'wp-superpowers' ),
+				'default' => __( 'We are polishing something great. Please check back soon.', 'wp-superpowers' ),
+			),
+			'bg_color' => array(
+				'type'    => 'string',
+				'label'   => __( 'Background color', 'wp-superpowers' ),
+				'default' => '#0f172a',
+			),
+			'text_color'=> array(
+				'type'    => 'string',
+				'label'   => __( 'Text color', 'wp-superpowers' ),
+				'default' => '#f8fafc',
+			),
+		);
+	}
+
+	/**
+	 * {@inheritdoc}
+	 */
+	public function boot(): void {
+		add_action( 'template_redirect', array( $this, 'maybe_show' ), 1 );
+	}
+
+	/**
+	 * Render maintenance page when enabled.
+	 *
+	 * @return void
+	 * @since 1.0.0
+	 */
+	public function maybe_show(): void {
+		$s = $this->get_settings();
+		if ( empty( $s['enabled'] ) ) {
+			return;
+		}
+		if ( is_user_logged_in() && current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		if ( is_admin() ) {
+			return;
+		}
+
+		$status = 503;
+		nocache_headers();
+		status_header( $status );
+		header( 'Retry-After: 3600' );
+
+		$title   = esc_html( (string) ( $s['title'] ?? __( 'Coming Soon', 'wp-superpowers' ) ) );
+		$message = esc_html( (string) ( $s['message'] ?? '' ) );
+		$bg      = sanitize_hex_color( $s['bg_color'] ?? '' ) ?: '#0f172a';
+		$fg      = sanitize_hex_color( $s['text_color'] ?? '' ) ?: '#f8fafc';
+
+		$css = '*,*::before,*::after{box-sizing:border-box}'
+			. 'html,body{margin:0;padding:0;height:100%;overflow:hidden}'
+			. 'body{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:1.5rem;font-family:system-ui,-apple-system,sans-serif;background:' . esc_attr( $bg ) . ';color:' . esc_attr( $fg ) . ';text-align:center;-webkit-text-size-adjust:100%}'
+			. '.wps-maintenance{width:100%;max-width:36rem;margin:0 auto}'
+			. 'h1{font-size:clamp(1.75rem,6vw,3.5rem);line-height:1.15;margin:0 0 1rem;word-wrap:break-word;overflow-wrap:anywhere}'
+			. 'p{font-size:clamp(1rem,2.8vw,1.125rem);line-height:1.5;opacity:.85;margin:0;word-wrap:break-word;overflow-wrap:anywhere}';
+
+		echo '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">';
+		echo '<meta name="robots" content="noindex,nofollow"><title>' . $title . '</title>';
+		echo '<style>' . $css . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- colors escaped via esc_attr above.
+		echo '</head><body><div class="wps-maintenance"><h1>' . $title . '</h1><p>' . $message . '</p></div></body></html>';
+		exit;
+	}
+}

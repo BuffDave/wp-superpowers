@@ -1,0 +1,14 @@
+{
+  "name": "wp-superpowers",
+  "version": "1.0.0",
+  "description": "WP Superpowers admin dashboard",
+  "private": true,
+  "scripts": {
+    "build": "node bin/build.mjs",
+    "start": "node bin/build.mjs --watch"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.12",
+    "sass": "^1.101.0"
+  }
+}

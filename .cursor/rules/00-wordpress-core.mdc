@@ -1,0 +1,18 @@
+---
+description: Core WordPress plugin conventions that always apply
+globs:
+alwaysApply: true
+---
+
+# WordPress Plugin – Core Rules
+
+You are writing a WordPress plugin. Follow these non-negotiables:
+
+- Prefix everything (functions, classes, hooks, options, DB tables) with `wp_superpowers_` (functions/hooks/options) or `WP_Superpowers_` (classes) — or the `WP_Superpowers\` namespace if using Composer/PSR-4 — to avoid collisions with core, themes, and other plugins.
+- Text domain is `wp-superpowers` everywhere (plugin header, `load_plugin_textdomain()`, every translation function call).
+- Every PHP file starts with `if ( ! defined( 'ABSPATH' ) ) { exit; }` right after the opening tag/docblock, to block direct access.
+- Never trust input: sanitize on the way in (`sanitize_text_field()`, `absint()`, `wp_kses_post()`, etc.), escape on the way out (`esc_html()`, `esc_attr()`, `esc_url()`, `esc_js()`).
+- Use WordPress APIs instead of raw PHP/SQL where one exists: `$wpdb->prepare()` for queries, `WP_Query`/`get_posts()` for post data, the HTTP API for remote requests, `WP_Filesystem` for file writes.
+- Check capabilities (`current_user_can()`) and verify nonces (`wp_verify_nonce()` / `check_admin_referer()`) before any state-changing action.
+- Load translations with a text domain matching the plugin slug; wrap every user-facing string in `__()`, `_e()`, `esc_html__()`, etc.
+- Follow WordPress PHP Coding Standards (WPCS): tabs for indentation, Yoda conditions, snake_case for functions/variables, a space inside parentheses.

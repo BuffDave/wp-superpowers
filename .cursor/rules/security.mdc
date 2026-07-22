@@ -1,0 +1,18 @@
+---
+description: Security checklist for any code that handles input, the database, or output
+globs: ["**/*.php"]
+alwaysApply: false
+---
+
+# Security Checklist
+
+Apply this to every function that reads input, touches the database, or renders output:
+
+- **Nonces** — generate with `wp_nonce_field()` / `wp_create_nonce()`; verify with `check_admin_referer()` / `wp_verify_nonce()` before processing any form, AJAX, or REST request that changes state.
+- **Capabilities** — gate admin actions with `current_user_can( 'manage_options' )` or a more specific capability. Never rely on `is_admin()` alone for authorization; it only tells you the request is in wp-admin, not who the user is.
+- **Sanitize input** — `sanitize_text_field()`, `sanitize_email()`, `sanitize_key()`, `absint()`, `wp_kses_post()`, matched to the expected data shape. Sanitize as close to the input source as possible (`$_POST`, `$_GET`, `$_REQUEST`).
+- **Escape output** — `esc_html()`, `esc_attr()`, `esc_url()`, `esc_js()`, `esc_textarea()` at the point of output, not earlier in the pipeline.
+- **Database** — always use `$wpdb->prepare()` with placeholders for any query containing a variable. Never concatenate raw input into SQL.
+- **File uploads** — validate with `wp_check_filetype()` and write via the Filesystem API (`WP_Filesystem`), not `move_uploaded_file()` directly.
+- **REST API** — define a `permission_callback` on every route. Never leave it as `__return_true` for endpoints that read or write non-public data.
+- **AJAX** — check both nonce and capability in every `wp_ajax_*` handler. Remember `wp_ajax_nopriv_*` handlers run for logged-out users, so treat that input as fully untrusted.
