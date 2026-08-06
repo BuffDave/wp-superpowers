@@ -71,7 +71,7 @@ class Module extends AbstractModule {
 
 		$request_uri = isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 		$path        = (string) wp_parse_url( $request_uri, PHP_URL_PATH );
-		$path        = untrailingslashit( $path ?: '/' );
+		$path        = untrailingslashit( '' !== $path ? $path : '/' );
 		if ( '' === $path ) {
 			$path = '/';
 		}

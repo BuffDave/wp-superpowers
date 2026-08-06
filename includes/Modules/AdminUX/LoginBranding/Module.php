@@ -128,8 +128,10 @@ class Module extends AbstractModule {
 	public function styles(): void {
 		$s = $this->get_settings();
 		$logo = esc_url( $s['logo_url'] ?? '' );
-		$bg   = sanitize_hex_color( $s['background'] ?? '' ) ?: '#f0f0f1';
-		$btn  = sanitize_hex_color( $s['button_color'] ?? '' ) ?: '#2271b1';
+		$bg  = sanitize_hex_color( $s['background'] ?? '' );
+		$bg  = $bg ? $bg : '#f0f0f1';
+		$btn = sanitize_hex_color( $s['button_color'] ?? '' );
+		$btn = $btn ? $btn : '#2271b1';
 		$bg_img = esc_url( $s['background_image_url'] ?? '' );
 
 		$css = "body.login{background:{$bg}}";

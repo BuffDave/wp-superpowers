@@ -51,32 +51,32 @@ class Module extends AbstractModule {
 	 */
 	public function settings_schema(): array {
 		return array(
-			'remove_welcome'   => array(
+			'remove_welcome'    => array(
 				'type'    => 'boolean',
 				'label'   => __( 'Remove Welcome panel', 'wp-superpowers' ),
 				'default' => true,
 			),
-			'remove_activity'  => array(
+			'remove_activity'   => array(
 				'type'    => 'boolean',
 				'label'   => __( 'Remove Activity widget', 'wp-superpowers' ),
 				'default' => true,
 			),
-			'remove_quickpress'=> array(
+			'remove_quickpress' => array(
 				'type'    => 'boolean',
 				'label'   => __( 'Remove Quick Draft', 'wp-superpowers' ),
 				'default' => true,
 			),
-			'remove_news'      => array(
+			'remove_news'       => array(
 				'type'    => 'boolean',
 				'label'   => __( 'Remove WordPress Events & News', 'wp-superpowers' ),
 				'default' => true,
 			),
-			'remove_sitehealth'=> array(
+			'remove_sitehealth' => array(
 				'type'    => 'boolean',
 				'label'   => __( 'Remove Site Health widget', 'wp-superpowers' ),
 				'default' => false,
 			),
-			'clients_only'     => array(
+			'clients_only'      => array(
 				'type'        => 'boolean',
 				'label'       => __( 'Apply only to non-administrators', 'wp-superpowers' ),
 				'default'     => true,

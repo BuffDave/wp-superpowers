@@ -28,12 +28,12 @@ if ( file_exists( $wp_superpowers_autoload ) ) {
 	require_once $wp_superpowers_autoload;
 } else {
 	spl_autoload_register(
-		static function ( $class ) {
+		static function ( $class_name ) {
 			$prefix = 'WP_Superpowers\\';
-			if ( 0 !== strpos( $class, $prefix ) ) {
+			if ( 0 !== strpos( $class_name, $prefix ) ) {
 				return;
 			}
-			$relative = substr( $class, strlen( $prefix ) );
+			$relative = substr( $class_name, strlen( $prefix ) );
 			$file     = WP_SUPERPOWERS_PATH . 'includes/' . str_replace( '\\', '/', $relative ) . '.php';
 			if ( file_exists( $file ) ) {
 				require_once $file;

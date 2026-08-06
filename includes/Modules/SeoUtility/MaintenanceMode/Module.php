@@ -72,7 +72,7 @@ class Module extends AbstractModule {
 				'label'   => __( 'Background color', 'wp-superpowers' ),
 				'default' => '#0f172a',
 			),
-			'text_color'=> array(
+			'text_color' => array(
 				'type'    => 'string',
 				'label'   => __( 'Text color', 'wp-superpowers' ),
 				'default' => '#f8fafc',
@@ -112,8 +112,10 @@ class Module extends AbstractModule {
 
 		$title_raw   = (string) ( $s['title'] ?? __( 'Coming Soon', 'wp-superpowers' ) );
 		$message_raw = (string) ( $s['message'] ?? '' );
-		$bg          = sanitize_hex_color( $s['bg_color'] ?? '' ) ?: '#0f172a';
-		$fg          = sanitize_hex_color( $s['text_color'] ?? '' ) ?: '#f8fafc';
+		$bg = sanitize_hex_color( $s['bg_color'] ?? '' );
+		$bg = $bg ? $bg : '#0f172a';
+		$fg = sanitize_hex_color( $s['text_color'] ?? '' );
+		$fg = $fg ? $fg : '#f8fafc';
 
 		$css = '*,*::before,*::after{box-sizing:border-box}'
 			. 'html,body{margin:0;padding:0;height:100%;overflow:hidden}'

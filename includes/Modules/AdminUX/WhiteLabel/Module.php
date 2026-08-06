@@ -51,7 +51,7 @@ class Module extends AbstractModule {
 	 */
 	public function settings_schema(): array {
 		return array(
-			'footer_text' => array(
+			'footer_text'  => array(
 				'type'    => 'string',
 				'label'   => __( 'Admin footer text', 'wp-superpowers' ),
 				'default' => sprintf(
@@ -60,13 +60,13 @@ class Module extends AbstractModule {
 					get_bloginfo( 'name' )
 				),
 			),
-			'howdy_text'  => array(
+			'howdy_text'   => array(
 				'type'        => 'string',
 				'label'       => __( 'Admin bar greeting', 'wp-superpowers' ),
 				'default'     => __( 'Welcome,', 'wp-superpowers' ),
 				'description' => __( 'Replaces “Howdy,” in the admin bar.', 'wp-superpowers' ),
 			),
-			'hide_wp_logo'=> array(
+			'hide_wp_logo' => array(
 				'type'    => 'boolean',
 				'label'   => __( 'Hide WordPress logo in admin bar', 'wp-superpowers' ),
 				'default' => true,
