@@ -277,6 +277,7 @@ class Module extends AbstractModule {
 		}
 
 		$existing             = isset( $args['post__not_in'] ) ? array_map( 'intval', (array) $args['post__not_in'] ) : array();
+		// phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in -- see rationale above; reliable filtering for a synthetic "uncategorized" bucket.
 		$args['post__not_in'] = array_values( array_unique( array_merge( $existing, $categorized ) ) );
 		return $args;
 	}

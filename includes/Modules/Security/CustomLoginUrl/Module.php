@@ -112,7 +112,7 @@ class Module extends AbstractModule {
 			return;
 		}
 
-		if ( ! empty( $_GET['wp_superpowers_login'] ) || ! empty( $_POST['wp_superpowers_login'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( ! empty( $_GET['wp_superpowers_login'] ) || ! empty( $_POST['wp_superpowers_login'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.NonceVerification.Missing -- read-only flag check, no state change.
 			return;
 		}
 

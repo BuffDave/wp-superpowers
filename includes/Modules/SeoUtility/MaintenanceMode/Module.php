@@ -110,10 +110,10 @@ class Module extends AbstractModule {
 		status_header( $status );
 		header( 'Retry-After: 3600' );
 
-		$title   = esc_html( (string) ( $s['title'] ?? __( 'Coming Soon', 'wp-superpowers' ) ) );
-		$message = esc_html( (string) ( $s['message'] ?? '' ) );
-		$bg      = sanitize_hex_color( $s['bg_color'] ?? '' ) ?: '#0f172a';
-		$fg      = sanitize_hex_color( $s['text_color'] ?? '' ) ?: '#f8fafc';
+		$title_raw   = (string) ( $s['title'] ?? __( 'Coming Soon', 'wp-superpowers' ) );
+		$message_raw = (string) ( $s['message'] ?? '' );
+		$bg          = sanitize_hex_color( $s['bg_color'] ?? '' ) ?: '#0f172a';
+		$fg          = sanitize_hex_color( $s['text_color'] ?? '' ) ?: '#f8fafc';
 
 		$css = '*,*::before,*::after{box-sizing:border-box}'
 			. 'html,body{margin:0;padding:0;height:100%;overflow:hidden}'
@@ -123,9 +123,9 @@ class Module extends AbstractModule {
 			. 'p{font-size:clamp(1rem,2.8vw,1.125rem);line-height:1.5;opacity:.85;margin:0;word-wrap:break-word;overflow-wrap:anywhere}';
 
 		echo '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">';
-		echo '<meta name="robots" content="noindex,nofollow"><title>' . $title . '</title>';
+		echo '<meta name="robots" content="noindex,nofollow"><title>' . esc_html( $title_raw ) . '</title>';
 		echo '<style>' . $css . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- colors escaped via esc_attr above.
-		echo '</head><body><div class="wps-maintenance"><h1>' . $title . '</h1><p>' . $message . '</p></div></body></html>';
+		echo '</head><body><div class="wps-maintenance"><h1>' . esc_html( $title_raw ) . '</h1><p>' . esc_html( $message_raw ) . '</p></div></body></html>';
 		exit;
 	}
 }

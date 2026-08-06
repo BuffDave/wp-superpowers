@@ -1,8 +1,8 @@
 === WP Superpowers ===
 Contributors: wpsuperpowers
-Tags: modular, performance, security, developer, admin, media, smtp
+Tags: modular, performance, security, developer, media
 Requires at least: 6.0
-Tested up to: 6.7
+Tested up to: 7.0
 Requires PHP: 7.4
 Stable tag: 1.0.0
 License: GPLv2 or later

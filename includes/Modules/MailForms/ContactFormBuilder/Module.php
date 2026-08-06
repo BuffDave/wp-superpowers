@@ -102,7 +102,8 @@ class Module extends AbstractModule {
 		$fields = is_array( $form['fields'] ?? null ) ? $form['fields'] : array();
 		ob_start();
 
-		if ( ! empty( $_GET['wp_superpowers_sent'] ) && ( $_GET['wp_superpowers_form'] ?? '' ) === $form['id'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$requested_form = isset( $_GET['wp_superpowers_form'] ) ? sanitize_text_field( wp_unslash( $_GET['wp_superpowers_form'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( ! empty( $_GET['wp_superpowers_sent'] ) && $requested_form === $form['id'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			$msg = $form['success_message'] ?? __( 'Thank you! Your message has been sent.', 'wp-superpowers' );
 			echo '<p class="wps-contact-success">' . esc_html( (string) $msg ) . '</p>';
 			return (string) ob_get_clean();
@@ -182,7 +183,8 @@ class Module extends AbstractModule {
 			$lines[]        = ( $field['label'] ?? $key ) . ': ' . $val;
 		}
 
-		$to      = sanitize_email( $form['recipient'] ?? get_option( 'admin_email' ) );
+		$to = sanitize_email( $form['recipient'] ?? get_option( 'admin_email' ) );
+		/* translators: %s: form label or ID. */
 		$subject = sanitize_text_field( $form['subject'] ?? sprintf( __( 'Contact form: %s', 'wp-superpowers' ), $form['label'] ?? $form_id ) );
 		$body    = implode( "\n", $lines );
 		$reply   = '';

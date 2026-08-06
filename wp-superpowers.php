@@ -23,9 +23,9 @@ define( 'WP_SUPERPOWERS_PATH', plugin_dir_path( __FILE__ ) );
 define( 'WP_SUPERPOWERS_URL', plugin_dir_url( __FILE__ ) );
 define( 'WP_SUPERPOWERS_BASENAME', plugin_basename( __FILE__ ) );
 
-$autoload = WP_SUPERPOWERS_PATH . 'vendor/autoload.php';
-if ( file_exists( $autoload ) ) {
-	require_once $autoload;
+$wp_superpowers_autoload = WP_SUPERPOWERS_PATH . 'vendor/autoload.php';
+if ( file_exists( $wp_superpowers_autoload ) ) {
+	require_once $wp_superpowers_autoload;
 } else {
 	spl_autoload_register(
 		static function ( $class ) {

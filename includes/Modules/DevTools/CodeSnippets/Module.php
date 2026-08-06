@@ -106,7 +106,7 @@ class Module extends AbstractModule {
 			$code = preg_replace( '/\?>$/', '', $code );
 			// Intentionally eval — this is a developer tool, gated behind manage_options when saving.
 			try {
-				// phpcs:ignore Squiz.PHP.Eval.Discouraged
+				// phpcs:ignore Squiz.PHP.Eval.Discouraged, Generic.PHP.ForbiddenFunctions.Found -- intentional dev-tool feature, gated behind manage_options when saving.
 				eval( $code );
 			} catch ( \Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement
 				// Swallow to avoid breaking the site; errors still go to the error log.

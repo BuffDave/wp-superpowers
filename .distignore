@@ -1,0 +1,16 @@
+/.git
+/.github
+/.cursor
+/node_modules
+/vendor
+/src
+/bin
+/.gitignore
+/.distignore
+/package.json
+/package-lock.json
+/composer.json
+/composer.lock
+/phpcs.xml
+/README.md
+*.map
