@@ -1501,7 +1501,7 @@ class ModulesController extends WP_REST_Controller {
 			array(
 				'post_type'      => array( 'post', 'page' ),
 				'post_status'    => array( 'publish', 'draft', 'private', 'future' ),
-				'posts_per_page' => 500,
+				'posts_per_page' => 500, // phpcs:ignore WordPress.WP.PostsPerPage -- full content backup/export intentionally exceeds the default guidance cap.
 			)
 		);
 		$export_posts = array();

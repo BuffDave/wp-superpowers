@@ -936,7 +936,7 @@ class Module extends AbstractModule {
 			return new \WP_Error( 'unchanged', __( 'Filename is unchanged.', 'wp-superpowers' ) );
 		}
 
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- intentional filesystem rename of attachment.
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename,WordPress.PHP.NoSilencedErrors -- intentional filesystem rename; failure is handled via the return-value check below.
 		if ( ! @rename( $old_file, $new_file ) ) {
 			return new \WP_Error( 'rename_failed', __( 'Could not rename the file on disk.', 'wp-superpowers' ) );
 		}
@@ -956,7 +956,7 @@ class Module extends AbstractModule {
 				}
 				$new_size_path = $dir . $new_size_name;
 				if ( file_exists( $old_size_path ) && $old_size_path !== $new_size_path ) {
-					// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename
+					// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename,WordPress.PHP.NoSilencedErrors -- best-effort resize-file rename; primary file rename above is what matters.
 					@rename( $old_size_path, $new_size_path );
 				}
 				$meta['sizes'][ $size ]['file'] = $new_size_name;
