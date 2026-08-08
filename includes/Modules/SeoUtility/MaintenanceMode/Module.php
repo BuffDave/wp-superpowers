@@ -51,23 +51,23 @@ class Module extends AbstractModule {
 	 */
 	public function settings_schema(): array {
 		return array(
-			'enabled'  => array(
+			'enabled'    => array(
 				'type'        => 'boolean',
 				'label'       => __( 'Enable maintenance page', 'wp-superpowers' ),
 				'default'     => false,
 				'description' => __( 'Logged-in administrators always bypass the page.', 'wp-superpowers' ),
 			),
-			'title'    => array(
+			'title'      => array(
 				'type'    => 'string',
 				'label'   => __( 'Page title', 'wp-superpowers' ),
 				'default' => __( 'Coming Soon', 'wp-superpowers' ),
 			),
-			'message'  => array(
+			'message'    => array(
 				'type'    => 'string',
 				'label'   => __( 'Message', 'wp-superpowers' ),
 				'default' => __( 'We are polishing something great. Please check back soon.', 'wp-superpowers' ),
 			),
-			'bg_color' => array(
+			'bg_color'   => array(
 				'type'    => 'string',
 				'label'   => __( 'Background color', 'wp-superpowers' ),
 				'default' => '#0f172a',
@@ -112,10 +112,10 @@ class Module extends AbstractModule {
 
 		$title_raw   = (string) ( $s['title'] ?? __( 'Coming Soon', 'wp-superpowers' ) );
 		$message_raw = (string) ( $s['message'] ?? '' );
-		$bg = sanitize_hex_color( $s['bg_color'] ?? '' );
-		$bg = $bg ? $bg : '#0f172a';
-		$fg = sanitize_hex_color( $s['text_color'] ?? '' );
-		$fg = $fg ? $fg : '#f8fafc';
+		$bg          = sanitize_hex_color( $s['bg_color'] ?? '' );
+		$bg          = $bg ? $bg : '#0f172a';
+		$fg          = sanitize_hex_color( $s['text_color'] ?? '' );
+		$fg          = $fg ? $fg : '#f8fafc';
 
 		$css = '*,*::before,*::after{box-sizing:border-box}'
 			. 'html,body{margin:0;padding:0;height:100%;overflow:hidden}'
