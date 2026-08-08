@@ -63,7 +63,7 @@ class Module extends AbstractModule {
 				'label'   => __( 'Disable emojis', 'wp-superpowers' ),
 				'default' => true,
 			),
-			'disable_embeds'=> array(
+			'disable_embeds' => array(
 				'type'    => 'boolean',
 				'label'   => __( 'Disable embeds', 'wp-superpowers' ),
 				'default' => true,

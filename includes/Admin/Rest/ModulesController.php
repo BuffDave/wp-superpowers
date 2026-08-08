@@ -881,9 +881,10 @@ class ModulesController extends WP_REST_Controller {
 	 */
 	public function save_media_folders( $request ) {
 		// Prefer `op` — `action` is a reserved WP query var and some hosts block it in POST bodies.
-		$op   = sanitize_key( (string) ( $request->get_param( 'op' ) ?: $request->get_param( 'action' ) ) );
-		$name = sanitize_text_field( (string) $request->get_param( 'name' ) );
-		$id   = (int) $request->get_param( 'id' );
+		$op_param = $request->get_param( 'op' );
+		$op       = sanitize_key( (string) ( $op_param ? $op_param : $request->get_param( 'action' ) ) );
+		$name     = sanitize_text_field( (string) $request->get_param( 'name' ) );
+		$id       = (int) $request->get_param( 'id' );
 
 		if ( ! taxonomy_exists( 'wp_superpowers_media_folder' ) ) {
 			return new WP_Error(
@@ -1141,7 +1142,13 @@ class ModulesController extends WP_REST_Controller {
 			return new WP_Error( 'forbidden', __( 'Cannot edit this attachment.', 'wp-superpowers' ), array( 'status' => 403 ) );
 		}
 		update_post_meta( $id, '_wp_attachment_image_alt', $alt );
-		return new WP_REST_Response( array( 'id' => $id, 'alt' => $alt ), 200 );
+		return new WP_REST_Response(
+			array(
+				'id'  => $id,
+				'alt' => $alt,
+			),
+			200
+		);
 	}
 
 	/**
@@ -1292,7 +1299,9 @@ class ModulesController extends WP_REST_Controller {
 	 * @since 1.0.0
 	 */
 	public function send_smtp_test( $request ) {
-		$to = sanitize_email( (string) ( $request->get_param( 'to' ) ?: get_option( 'admin_email' ) ) );
+		$to_param = $request->get_param( 'to' );
+		$to       = sanitize_email( (string) ( $to_param ? $to_param : get_option( 'admin_email' ) ) );
+
 		$ok = wp_mail(
 			$to,
 			__( 'WP Superpowers SMTP test', 'wp-superpowers' ),

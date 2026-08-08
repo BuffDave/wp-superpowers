@@ -112,6 +112,7 @@ class Module extends AbstractModule {
 			admin_url( 'admin.php?action=wp_superpowers_duplicate&post=' . $post->ID ),
 			'wp_superpowers_duplicate_' . $post->ID
 		);
+
 		$actions['wp_superpowers_duplicate'] = '<a href="' . esc_url( $url ) . '">' . esc_html__( 'Duplicate', 'wp-superpowers' ) . '</a>';
 		return $actions;
 	}

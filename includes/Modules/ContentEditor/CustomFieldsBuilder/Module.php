@@ -107,7 +107,7 @@ class Module extends AbstractModule {
 
 		echo '<table class="form-table"><tbody>';
 		foreach ( $fields as $field ) {
-			$key   = sanitize_key( $field['key'] ?? '' );
+			$key = sanitize_key( $field['key'] ?? '' );
 			if ( ! $key ) {
 				continue;
 			}

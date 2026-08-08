@@ -154,7 +154,11 @@ class ModuleManager {
 	 */
 	public function register(): void {
 		foreach ( self::module_classes() as $class ) {
-			/** @var ModuleInterface $module */
+			/**
+			 * Module instance.
+			 *
+			 * @var ModuleInterface $module
+			 */
 			$module = new $class();
 			$this->modules[ $module->id() ] = $module;
 		}

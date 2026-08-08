@@ -80,7 +80,7 @@ class Module extends AbstractModule {
 		$found = false;
 		foreach ( $log as &$entry ) {
 			if ( ( $entry['url'] ?? '' ) === $uri ) {
-				$entry['count']      = (int) ( $entry['count'] ?? 0 ) + 1;
+				$entry['count']     = (int) ( $entry['count'] ?? 0 ) + 1;
 				$entry['last_seen']  = gmdate( 'c' );
 				$found               = true;
 				break;
