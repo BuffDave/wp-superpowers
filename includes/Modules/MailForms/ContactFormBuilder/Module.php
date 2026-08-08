@@ -18,8 +18,8 @@ defined( 'ABSPATH' ) || exit;
  */
 class Module extends AbstractModule {
 
-	const OPTION_FORMS        = 'wp_superpowers_contact_forms';
-	const OPTION_SUBMISSIONS  = 'wp_superpowers_contact_submissions';
+	const OPTION_FORMS       = 'wp_superpowers_contact_forms';
+	const OPTION_SUBMISSIONS = 'wp_superpowers_contact_submissions';
 
 	/**
 	 * {@inheritdoc}
@@ -206,10 +206,10 @@ class Module extends AbstractModule {
 		$subs   = get_option( self::OPTION_SUBMISSIONS, array() );
 		$subs   = is_array( $subs ) ? $subs : array();
 		$subs[] = array(
-			'form_id'   => $form_id,
-			'values'    => $values,
-			'created'   => gmdate( 'c' ),
-			'ip'        => isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '',
+			'form_id' => $form_id,
+			'values'  => $values,
+			'created' => gmdate( 'c' ),
+			'ip'      => isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '',
 		);
 		// Keep last 200.
 		if ( count( $subs ) > 200 ) {

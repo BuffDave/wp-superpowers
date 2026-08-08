@@ -150,7 +150,7 @@ class Module extends AbstractModule {
 			);
 		}
 
-		$attempts[ $ip ]['count']++;
+		++$attempts[ $ip ]['count'];
 		if ( $attempts[ $ip ]['count'] >= $max ) {
 			$attempts[ $ip ]['locked_until'] = time() + $lockout;
 			$attempts[ $ip ]['count']        = 0;

@@ -112,7 +112,7 @@ class Module extends AbstractModule {
 		global $wpdb;
 
 		foreach ( (array) $terms as $term ) {
-			$term = (int) $term;
+			$term  = (int) $term;
 			$count = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 				$wpdb->prepare(
 					"SELECT COUNT(*) FROM {$wpdb->term_relationships} tr
@@ -276,7 +276,7 @@ class Module extends AbstractModule {
 			return $args;
 		}
 
-		$existing             = isset( $args['post__not_in'] ) ? array_map( 'intval', (array) $args['post__not_in'] ) : array();
+		$existing = isset( $args['post__not_in'] ) ? array_map( 'intval', (array) $args['post__not_in'] ) : array();
 		// phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in -- see rationale above; reliable filtering for a synthetic "uncategorized" bucket.
 		$args['post__not_in'] = array_values( array_unique( array_merge( $existing, $categorized ) ) );
 		return $args;
@@ -474,7 +474,7 @@ class Module extends AbstractModule {
 		if ( ! $attachment instanceof \WP_Post ) {
 			return $response;
 		}
-		$terms = wp_get_object_terms( (int) $attachment->ID, self::TAXONOMY, array( 'fields' => 'ids' ) );
+		$terms                                = wp_get_object_terms( (int) $attachment->ID, self::TAXONOMY, array( 'fields' => 'ids' ) );
 		$response['wp_superpowers_folder_id'] = ( ! is_wp_error( $terms ) && ! empty( $terms ) ) ? (int) $terms[0] : 0;
 		return $response;
 	}
@@ -492,7 +492,7 @@ class Module extends AbstractModule {
 		}
 
 		global $pagenow;
-		$screen      = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		$screen    = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
 		$is_upload = ( $screen && 'upload' === $screen->base ) || ( isset( $pagenow ) && 'upload.php' === $pagenow );
 		if ( ! $is_upload ) {
 			return;

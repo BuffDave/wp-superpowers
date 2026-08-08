@@ -83,12 +83,12 @@ class ModulesController extends WP_REST_Controller {
 					'callback'            => array( $this, 'update_item' ),
 					'permission_callback' => array( $this, 'permissions_check' ),
 					'args'                => array(
-						'id'      => array(
+						'id'       => array(
 							'type'              => 'string',
 							'sanitize_callback' => 'sanitize_key',
 							'required'          => true,
 						),
-						'enabled' => array(
+						'enabled'  => array(
 							'type' => 'boolean',
 						),
 						'settings' => array(
@@ -615,7 +615,7 @@ class ModulesController extends WP_REST_Controller {
 	 * @since 1.0.0
 	 */
 	public function get_error_log( $request ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
-		$path = ini_get( 'error_log' );
+		$path  = ini_get( 'error_log' );
 		$lines = array();
 
 		if ( $path && is_readable( $path ) ) {
@@ -754,12 +754,12 @@ class ModulesController extends WP_REST_Controller {
 		if ( is_array( $raw ) ) {
 			foreach ( $raw as $row ) {
 				$snippets[] = array(
-					'id'      => sanitize_key( $row['id'] ?? wp_generate_uuid4() ),
-					'title'   => sanitize_text_field( $row['title'] ?? '' ),
-					'code'    => (string) ( $row['code'] ?? '' ),
-					'type'    => in_array( $row['type'] ?? 'php', array( 'php', 'css', 'js' ), true ) ? $row['type'] : 'php',
-					'active'  => ! empty( $row['active'] ),
-					'run'     => in_array( $row['run'] ?? 'everywhere', array( 'everywhere', 'frontend', 'admin' ), true ) ? $row['run'] : 'everywhere',
+					'id'     => sanitize_key( $row['id'] ?? wp_generate_uuid4() ),
+					'title'  => sanitize_text_field( $row['title'] ?? '' ),
+					'code'   => (string) ( $row['code'] ?? '' ),
+					'type'   => in_array( $row['type'] ?? 'php', array( 'php', 'css', 'js' ), true ) ? $row['type'] : 'php',
+					'active' => ! empty( $row['active'] ),
+					'run'    => in_array( $row['run'] ?? 'everywhere', array( 'everywhere', 'frontend', 'admin' ), true ) ? $row['run'] : 'everywhere',
 				);
 			}
 		}
@@ -844,7 +844,7 @@ class ModulesController extends WP_REST_Controller {
 		$config = array();
 		if ( is_array( $raw ) ) {
 			foreach ( $raw as $role => $hidden ) {
-				$role_key = sanitize_key( $role );
+				$role_key            = sanitize_key( $role );
 				$config[ $role_key ] = is_array( $hidden ) ? array_map( 'sanitize_text_field', $hidden ) : array();
 			}
 		}
@@ -914,8 +914,8 @@ class ModulesController extends WP_REST_Controller {
 			if ( ! $id ) {
 				return new WP_Error( 'invalid', __( 'Folder id required.', 'wp-superpowers' ), array( 'status' => 400 ) );
 			}
-			$term  = get_term( $id, 'wp_superpowers_media_folder' );
-			$tt_id = ( $term && ! is_wp_error( $term ) ) ? (int) $term->term_taxonomy_id : 0;
+			$term   = get_term( $id, 'wp_superpowers_media_folder' );
+			$tt_id  = ( $term && ! is_wp_error( $term ) ) ? (int) $term->term_taxonomy_id : 0;
 			$result = wp_delete_term( $id, 'wp_superpowers_media_folder' );
 			if ( is_wp_error( $result ) ) {
 				return $result;
@@ -1102,7 +1102,7 @@ class ModulesController extends WP_REST_Controller {
 	 * @since 1.0.0
 	 */
 	public function get_media_alt_text( $request ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
-		$ids = get_posts(
+		$ids   = get_posts(
 			array(
 				'post_type'      => 'attachment',
 				'post_mime_type' => 'image',
@@ -1118,11 +1118,11 @@ class ModulesController extends WP_REST_Controller {
 				continue;
 			}
 			$items[] = array(
-				'id'        => (int) $id,
-				'title'     => get_the_title( $id ),
-				'url'       => wp_get_attachment_url( $id ),
-				'thumb'     => wp_get_attachment_image_url( $id, 'thumbnail' ),
-				'alt'       => '',
+				'id'    => (int) $id,
+				'title' => get_the_title( $id ),
+				'url'   => wp_get_attachment_url( $id ),
+				'thumb' => wp_get_attachment_image_url( $id, 'thumbnail' ),
+				'alt'   => '',
 			);
 		}
 		return new WP_REST_Response( array( 'items' => $items ), 200 );
@@ -1165,7 +1165,7 @@ class ModulesController extends WP_REST_Controller {
 			array(
 				'post_type'      => 'attachment',
 				'post_status'    => 'inherit',
-				'posts_per_page' => 200,
+				'posts_per_page' => 200, // phpcs:ignore WordPress.WP.PostsPerPage -- unused-media scan intentionally checks more attachments than the default guidance cap.
 				'fields'         => 'ids',
 			)
 		);
@@ -1263,7 +1263,7 @@ class ModulesController extends WP_REST_Controller {
 		$groups = array();
 		if ( is_array( $raw ) ) {
 			foreach ( $raw as $group ) {
-				$id = sanitize_key( $group['id'] ?? wp_generate_uuid4() );
+				$id     = sanitize_key( $group['id'] ?? wp_generate_uuid4() );
 				$fields = array();
 				if ( is_array( $group['fields'] ?? null ) ) {
 					foreach ( $group['fields'] as $field ) {
@@ -1408,10 +1408,10 @@ class ModulesController extends WP_REST_Controller {
 		if ( ! isset( $wp_roles ) ) {
 			$wp_roles = wp_roles(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 		}
-		$roles = array();
+		$roles    = array();
 		$all_caps = array();
 		foreach ( $wp_roles->roles as $slug => $role ) {
-			$caps = array_keys( array_filter( $role['capabilities'] ?? array() ) );
+			$caps    = array_keys( array_filter( $role['capabilities'] ?? array() ) );
 			$roles[] = array(
 				'slug'         => $slug,
 				'name'         => $role['name'],
@@ -1453,7 +1453,7 @@ class ModulesController extends WP_REST_Controller {
 			}
 			add_role( $slug, $name, array( 'read' => true ) );
 		} elseif ( 'remove_role' === $action ) {
-			$slug = sanitize_key( (string) $request->get_param( 'slug' ) );
+			$slug      = sanitize_key( (string) $request->get_param( 'slug' ) );
 			$protected = array( 'administrator', 'editor', 'author', 'contributor', 'subscriber' );
 			if ( in_array( $slug, $protected, true ) ) {
 				return new WP_Error( 'protected', __( 'Cannot remove core roles.', 'wp-superpowers' ), array( 'status' => 400 ) );
@@ -1497,7 +1497,7 @@ class ModulesController extends WP_REST_Controller {
 	 * @since 1.0.0
 	 */
 	public function get_backup_export( $request ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
-		$posts = get_posts(
+		$posts        = get_posts(
 			array(
 				'post_type'      => array( 'post', 'page' ),
 				'post_status'    => array( 'publish', 'draft', 'private', 'future' ),
@@ -1518,7 +1518,7 @@ class ModulesController extends WP_REST_Controller {
 		}
 
 		global $wpdb;
-		$options = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$options  = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			"SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE 'wp\\_superpowers\\_%'",
 			ARRAY_A
 		);

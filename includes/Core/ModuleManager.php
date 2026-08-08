@@ -62,42 +62,42 @@ class ModuleManager {
 	 */
 	public static function categories(): array {
 		return array(
-			'dev-tools'       => array(
+			'dev-tools'      => array(
 				'label'       => __( 'Dev Tools', 'wp-superpowers' ),
 				'description' => __( 'Debugging and developer productivity.', 'wp-superpowers' ),
 				'icon'        => 'editor-code',
 			),
-			'admin-ux'        => array(
+			'admin-ux'       => array(
 				'label'       => __( 'Admin / Client UX', 'wp-superpowers' ),
 				'description' => __( 'Cleaner, branded admin experiences for clients.', 'wp-superpowers' ),
 				'icon'        => 'admin-customizer',
 			),
-			'media-library'   => array(
+			'media-library'  => array(
 				'label'       => __( 'Media Library', 'wp-superpowers' ),
 				'description' => __( 'Organize, clean, and replace media without another plugin.', 'wp-superpowers' ),
 				'icon'        => 'admin-media',
 			),
-			'performance'     => array(
+			'performance'    => array(
 				'label'       => __( 'Performance', 'wp-superpowers' ),
 				'description' => __( 'Trim bloat and keep WordPress lean.', 'wp-superpowers' ),
 				'icon'        => 'performance',
 			),
-			'security'        => array(
+			'security'       => array(
 				'label'       => __( 'Security', 'wp-superpowers' ),
 				'description' => __( 'Hardening without another security suite.', 'wp-superpowers' ),
 				'icon'        => 'shield',
 			),
-			'content-editor'  => array(
+			'content-editor' => array(
 				'label'       => __( 'Content / Editor', 'wp-superpowers' ),
 				'description' => __( 'Faster content modeling and inspection.', 'wp-superpowers' ),
 				'icon'        => 'welcome-write-blog',
 			),
-			'mail-forms'      => array(
+			'mail-forms'     => array(
 				'label'       => __( 'Mail & Forms', 'wp-superpowers' ),
 				'description' => __( 'Reliable email delivery and simple contact forms.', 'wp-superpowers' ),
 				'icon'        => 'email-alt',
 			),
-			'seo-utility'     => array(
+			'seo-utility'    => array(
 				'label'       => __( 'SEO & Utility', 'wp-superpowers' ),
 				'description' => __( 'Redirects, sitemaps, 404s, maintenance, and exports.', 'wp-superpowers' ),
 				'icon'        => 'admin-generic',
@@ -159,7 +159,7 @@ class ModuleManager {
 			 *
 			 * @var ModuleInterface $module
 			 */
-			$module = new $class();
+			$module                         = new $class();
 			$this->modules[ $module->id() ] = $module;
 		}
 	}

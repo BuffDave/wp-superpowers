@@ -33,14 +33,14 @@ abstract class AbstractModule implements ModuleInterface {
 	/**
 	 * Get a single setting value for this module.
 	 *
-	 * @param string $key     Setting key.
-	 * @param mixed  $default Default value.
+	 * @param string $key           Setting key.
+	 * @param mixed  $default_value Default value.
 	 * @return mixed
 	 * @since 1.0.0
 	 */
-	protected function get_setting( string $key, $default = null ) {
+	protected function get_setting( string $key, $default_value = null ) {
 		$settings = Settings::get_module_settings( $this->id() );
-		return array_key_exists( $key, $settings ) ? $settings[ $key ] : $default;
+		return array_key_exists( $key, $settings ) ? $settings[ $key ] : $default_value;
 	}
 
 	/**

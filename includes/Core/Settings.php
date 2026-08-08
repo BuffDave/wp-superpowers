@@ -44,14 +44,14 @@ class Settings {
 	/**
 	 * Whether a module is enabled.
 	 *
-	 * @param string $module_id Module id.
-	 * @param bool   $default   Default if not set.
+	 * @param string $module_id     Module id.
+	 * @param bool   $default_value Default if not set.
 	 * @return bool
 	 * @since 1.0.0
 	 */
-	public static function is_module_enabled( string $module_id, bool $default = false ): bool {
+	public static function is_module_enabled( string $module_id, bool $default_value = false ): bool {
 		$state = self::get_modules_state();
-		return array_key_exists( $module_id, $state ) ? (bool) $state[ $module_id ] : $default;
+		return array_key_exists( $module_id, $state ) ? (bool) $state[ $module_id ] : $default_value;
 	}
 
 	/**
