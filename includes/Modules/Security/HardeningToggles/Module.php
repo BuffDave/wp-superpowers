@@ -58,22 +58,22 @@ class Module extends AbstractModule {
 	 */
 	public function settings_schema(): array {
 		return array(
-			'hide_version'       => array(
+			'hide_version'        => array(
 				'type'    => 'boolean',
 				'label'   => __( 'Hide WordPress version', 'wp-superpowers' ),
 				'default' => true,
 			),
-			'disable_file_edit'  => array(
+			'disable_file_edit'   => array(
 				'type'    => 'boolean',
 				'label'   => __( 'Disable theme/plugin file editor', 'wp-superpowers' ),
 				'default' => true,
 			),
-			'disable_rest_users' => array(
+			'disable_rest_users'  => array(
 				'type'    => 'boolean',
 				'label'   => __( 'Block unauthenticated REST user enumeration', 'wp-superpowers' ),
 				'default' => true,
 			),
-			'disable_author_enum'=> array(
+			'disable_author_enum' => array(
 				'type'    => 'boolean',
 				'label'   => __( 'Block ?author= enumeration redirects', 'wp-superpowers' ),
 				'default' => true,
@@ -93,6 +93,7 @@ class Module extends AbstractModule {
 		}
 
 		if ( ! empty( $s['disable_file_edit'] ) && ! defined( 'DISALLOW_FILE_EDIT' ) ) {
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals -- DISALLOW_FILE_EDIT is a WordPress core-recognized constant name and cannot be prefixed.
 			define( 'DISALLOW_FILE_EDIT', true );
 		}
 

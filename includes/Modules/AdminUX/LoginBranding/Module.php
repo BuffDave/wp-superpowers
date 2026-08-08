@@ -58,45 +58,45 @@ class Module extends AbstractModule {
 	 */
 	public function settings_schema(): array {
 		return array(
-			'logo_url'               => array(
+			'logo_url'                => array(
 				'type'        => 'string',
 				'label'       => __( 'Logo URL', 'wp-superpowers' ),
 				'default'     => '',
 				'description' => __( 'URL of the logo image shown on the login page.', 'wp-superpowers' ),
 			),
-			'background'             => array(
+			'background'              => array(
 				'type'    => 'string',
 				'label'   => __( 'Background color', 'wp-superpowers' ),
 				'default' => '#f0f0f1',
 			),
-			'background_image_url'   => array(
+			'background_image_url'    => array(
 				'type'        => 'string',
 				'label'       => __( 'Background image URL', 'wp-superpowers' ),
 				'default'     => '',
 				'description' => __( 'Optional full-page background image.', 'wp-superpowers' ),
 			),
-			'button_color'           => array(
+			'button_color'            => array(
 				'type'    => 'string',
 				'label'   => __( 'Button color', 'wp-superpowers' ),
 				'default' => '#2271b1',
 			),
-			'logo_link'              => array(
+			'logo_link'               => array(
 				'type'    => 'string',
 				'label'   => __( 'Logo link URL', 'wp-superpowers' ),
 				'default' => home_url( '/' ),
 			),
-			'logo_title'             => array(
+			'logo_title'              => array(
 				'type'    => 'string',
 				'label'   => __( 'Logo title text', 'wp-superpowers' ),
 				'default' => get_bloginfo( 'name' ),
 			),
-			'custom_message'         => array(
+			'custom_message'          => array(
 				'type'        => 'string',
 				'label'       => __( 'Custom message', 'wp-superpowers' ),
 				'default'     => '',
 				'description' => __( 'Shown above the login form.', 'wp-superpowers' ),
 			),
-			'show_register_link'     => array(
+			'show_register_link'      => array(
 				'type'    => 'boolean',
 				'label'   => __( 'Show register link', 'wp-superpowers' ),
 				'default' => true,
@@ -126,13 +126,13 @@ class Module extends AbstractModule {
 	 * @since 1.0.0
 	 */
 	public function styles(): void {
-		$s = $this->get_settings();
-		$logo = esc_url( $s['logo_url'] ?? '' );
-		$bg  = sanitize_hex_color( $s['background'] ?? '' );
-		$bg  = $bg ? $bg : '#f0f0f1';
-		$btn = sanitize_hex_color( $s['button_color'] ?? '' );
-		$btn = $btn ? $btn : '#2271b1';
-		$bg_img = esc_url( $s['background_image_url'] ?? '' );
+		$s       = $this->get_settings();
+		$logo    = esc_url( $s['logo_url'] ?? '' );
+		$bg      = sanitize_hex_color( $s['background'] ?? '' );
+		$bg      = $bg ? $bg : '#f0f0f1';
+		$btn     = sanitize_hex_color( $s['button_color'] ?? '' );
+		$btn     = $btn ? $btn : '#2271b1';
+		$bg_img  = esc_url( $s['background_image_url'] ?? '' );
 
 		$css = "body.login{background:{$bg}}";
 		if ( $bg_img ) {

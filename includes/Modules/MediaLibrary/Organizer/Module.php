@@ -191,7 +191,7 @@ class Module extends AbstractModule {
 	private static function count_attachments_by_term(): array {
 		global $wpdb;
 
-			$rows = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$rows = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			"SELECT tt.term_id, COUNT(p.ID) AS cnt
 			FROM {$wpdb->term_taxonomy} tt
 			LEFT JOIN {$wpdb->term_relationships} tr ON tr.term_taxonomy_id = tt.term_taxonomy_id
@@ -593,9 +593,9 @@ class Module extends AbstractModule {
 	/**
 	 * Handle bulk move/remove folder.
 	 *
-	 * @param string               $redirect Redirect URL.
-	 * @param string               $action   Action slug.
-	 * @param array<int, int|string> $ids    Attachment IDs.
+	 * @param string                 $redirect Redirect URL.
+	 * @param string                 $action   Action slug.
+	 * @param array<int, int|string> $ids      Attachment IDs.
 	 * @return string
 	 * @since 1.0.0
 	 */

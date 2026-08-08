@@ -129,6 +129,7 @@ class Module extends AbstractModule {
 		}
 
 		$phpmailer->isSMTP();
+		// phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHPMailer's public API uses mixed-case property names; not under our control.
 		$phpmailer->Host       = $host;
 		$phpmailer->Port       = max( 1, (int) $this->get_setting( 'port', 587 ) );
 		$phpmailer->SMTPAuth   = true;
@@ -136,5 +137,6 @@ class Module extends AbstractModule {
 		$phpmailer->Password   = (string) $this->get_setting( 'password', '' );
 		$enc                   = (string) $this->get_setting( 'encryption', 'tls' );
 		$phpmailer->SMTPSecure = ( 'none' === $enc ) ? '' : $enc;
+		// phpcs:enable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 	}
 }

@@ -118,7 +118,8 @@ class Module extends AbstractModule {
 					<input type="text" name="wp_superpowers_hp" value="" tabindex="-1" autocomplete="off" />
 				</label>
 			</p>
-			<?php foreach ( $fields as $field ) :
+			<?php
+			foreach ( $fields as $field ) :
 				$key   = sanitize_key( $field['key'] ?? '' );
 				$label = sanitize_text_field( $field['label'] ?? $key );
 				$type  = sanitize_key( $field['type'] ?? 'text' );
@@ -217,7 +218,15 @@ class Module extends AbstractModule {
 		update_option( self::OPTION_SUBMISSIONS, $subs, false );
 
 		$ref = wp_get_referer() ? wp_get_referer() : home_url( '/' );
-		wp_safe_redirect( add_query_arg( array( 'wp_superpowers_sent' => '1', 'wp_superpowers_form' => $form_id ), $ref ) );
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'wp_superpowers_sent' => '1',
+					'wp_superpowers_form' => $form_id,
+				),
+				$ref
+			)
+		);
 		exit;
 	}
 }
