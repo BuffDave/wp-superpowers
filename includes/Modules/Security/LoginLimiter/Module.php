@@ -66,9 +66,9 @@ class Module extends AbstractModule {
 				'default' => 5,
 			),
 			'lockout'      => array(
-				'type'        => 'integer',
-				'label'       => __( 'Lockout duration (minutes)', 'wp-superpowers' ),
-				'default'     => 15,
+				'type'    => 'integer',
+				'label'   => __( 'Lockout duration (minutes)', 'wp-superpowers' ),
+				'default' => 15,
 			),
 		);
 	}

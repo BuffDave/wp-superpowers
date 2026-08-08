@@ -51,7 +51,7 @@ class Module extends AbstractModule {
 	 */
 	public function settings_schema(): array {
 		return array(
-			'post_types' => array(
+			'post_types'   => array(
 				'type'        => 'string',
 				'label'       => __( 'Post types (comma-separated)', 'wp-superpowers' ),
 				'default'     => 'post,page',
@@ -113,7 +113,7 @@ class Module extends AbstractModule {
 			array(
 				'post_type'      => $types,
 				'post_status'    => 'publish',
-				'posts_per_page' => 2000,
+				'posts_per_page' => 2000, // phpcs:ignore WordPress.WP.PostsPerPage -- sitemap intentionally lists more than the default guidance cap.
 				'orderby'        => 'modified',
 				'order'          => 'DESC',
 				'fields'         => 'ids',

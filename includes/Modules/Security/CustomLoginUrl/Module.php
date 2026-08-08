@@ -106,7 +106,7 @@ class Module extends AbstractModule {
 		}
 
 		// Allow logout and post-auth actions when already authenticated via custom flow.
-		$action = isset( $_REQUEST['action'] ) ? sanitize_key( wp_unslash( $_REQUEST['action'] ) ) : 'login'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$action  = isset( $_REQUEST['action'] ) ? sanitize_key( wp_unslash( $_REQUEST['action'] ) ) : 'login'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$allowed = array( 'logout', 'postpass', 'lostpassword', 'retrievepassword', 'resetpass', 'rp', 'register', 'confirmaction', 'wp_superpowers_2fa' );
 		if ( in_array( $action, $allowed, true ) && ! empty( $_GET['wp_superpowers_login'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			return;
@@ -138,7 +138,7 @@ class Module extends AbstractModule {
 		if ( false === strpos( $url, 'wp-login.php' ) ) {
 			return $url;
 		}
-		$slug = $this->slug();
+		$slug  = $this->slug();
 		$query = wp_parse_url( $url, PHP_URL_QUERY );
 		$new   = home_url( '/' . $slug . '/' );
 		if ( $query ) {
@@ -185,9 +185,9 @@ class Module extends AbstractModule {
 			}
 		}
 
-		$_GET['wp_superpowers_login']  = '1';
+		$_GET['wp_superpowers_login']     = '1';
 		$_REQUEST['wp_superpowers_login'] = '1';
-		$_POST['wp_superpowers_login'] = isset( $_POST['wp_superpowers_login'] ) ? $_POST['wp_superpowers_login'] : '1'; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput
+		$_POST['wp_superpowers_login']    = isset( $_POST['wp_superpowers_login'] ) ? $_POST['wp_superpowers_login'] : '1'; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput
 
 		require ABSPATH . 'wp-login.php';
 		exit;

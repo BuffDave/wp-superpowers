@@ -144,7 +144,7 @@ class Module extends AbstractModule {
 
 		$redirect = add_query_arg(
 			array(
-				'action'    => 'wp_superpowers_2fa',
+				'action'               => 'wp_superpowers_2fa',
 				'wp_superpowers_token' => $token,
 			),
 			wp_login_url()
