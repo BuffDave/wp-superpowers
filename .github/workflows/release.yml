@@ -45,9 +45,39 @@ jobs:
             zip -qr "${archive}" wp-superpowers
           )
 
+      - name: Prepare release notes
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          version="${RELEASE_TAG#v}"
+          notes="${RUNNER_TEMP}/release-notes.md"
+
+          {
+            echo "## WP Superpowers ${version}"
+            echo
+            awk -v heading="= ${version} =" '
+              $0 == heading {
+                found = 1
+                next
+              }
+              found && /^= [0-9]+\.[0-9]+\.[0-9]+ =$/ {
+                exit
+              }
+              found {
+                print
+              }
+            ' readme.txt
+          } > "${notes}"
+
+          if ! grep -q '^\* ' "${notes}"; then
+            echo "No changelog entry found for ${version} in readme.txt." >&2
+            exit 1
+          fi
+
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
           files: wp-superpowers.zip
-          generate_release_notes: true
+          body_path: ${{ runner.temp }}/release-notes.md
