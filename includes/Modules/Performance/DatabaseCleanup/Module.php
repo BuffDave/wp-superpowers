@@ -9,7 +9,9 @@ namespace WP_Superpowers\Modules\Performance\DatabaseCleanup;
 
 use WP_Superpowers\Core\AbstractModule;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * One-click database cleanup via the dashboard action.

@@ -8,8 +8,11 @@
 namespace WP_Superpowers\Modules\MailForms\ContactFormBuilder;
 
 use WP_Superpowers\Core\AbstractModule;
+use WP_Superpowers\Core\OptionsStore;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Simple contact forms via shortcode.
@@ -18,8 +21,8 @@ defined( 'ABSPATH' ) || exit;
  */
 class Module extends AbstractModule {
 
-	const OPTION_FORMS       = 'wp_superpowers_contact_forms';
-	const OPTION_SUBMISSIONS = 'wp_superpowers_contact_submissions';
+	const OPTION_FORMS       = OptionsStore::CONTACT_FORMS;
+	const OPTION_SUBMISSIONS = OptionsStore::CONTACT_SUBMISSIONS;
 
 	/**
 	 * {@inheritdoc}
@@ -65,8 +68,7 @@ class Module extends AbstractModule {
 	 * @since 1.0.0
 	 */
 	public static function get_forms(): array {
-		$forms = get_option( self::OPTION_FORMS, array() );
-		return is_array( $forms ) ? $forms : array();
+		return OptionsStore::get_array( self::OPTION_FORMS );
 	}
 
 	/**
@@ -176,7 +178,9 @@ class Module extends AbstractModule {
 			if ( ! $key ) {
 				continue;
 			}
-			$val = sanitize_textarea_field( (string) ( $raw[ $key ] ?? '' ) );
+			$val = 'email' === ( $field['type'] ?? '' )
+				? sanitize_email( (string) ( $raw[ $key ] ?? '' ) )
+				: sanitize_textarea_field( (string) ( $raw[ $key ] ?? '' ) );
 			if ( ! empty( $field['required'] ) && '' === $val ) {
 				wp_die( esc_html__( 'Please fill in all required fields.', 'wp-superpowers' ) );
 			}
@@ -203,19 +207,16 @@ class Module extends AbstractModule {
 
 		wp_mail( $to, $subject, $body, $headers );
 
-		$subs   = get_option( self::OPTION_SUBMISSIONS, array() );
-		$subs   = is_array( $subs ) ? $subs : array();
-		$subs[] = array(
-			'form_id' => $form_id,
-			'values'  => $values,
-			'created' => gmdate( 'c' ),
-			'ip'      => isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '',
+		OptionsStore::append_capped(
+			self::OPTION_SUBMISSIONS,
+			array(
+				'form_id' => $form_id,
+				'values'  => $values,
+				'created' => gmdate( 'c' ),
+				'ip'      => isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '',
+			),
+			200
 		);
-		// Keep last 200.
-		if ( count( $subs ) > 200 ) {
-			$subs = array_slice( $subs, -200 );
-		}
-		update_option( self::OPTION_SUBMISSIONS, $subs, false );
 
 		$ref = wp_get_referer() ? wp_get_referer() : home_url( '/' );
 		wp_safe_redirect(

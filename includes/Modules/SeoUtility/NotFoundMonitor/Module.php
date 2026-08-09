@@ -8,8 +8,11 @@
 namespace WP_Superpowers\Modules\SeoUtility\NotFoundMonitor;
 
 use WP_Superpowers\Core\AbstractModule;
+use WP_Superpowers\Core\OptionsStore;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Log 404 hits for review in the dashboard.
@@ -18,7 +21,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Module extends AbstractModule {
 
-	const OPTION = 'wp_superpowers_404_log';
+	const OPTION = OptionsStore::NOT_FOUND_LOG;
 	const MAX    = 200;
 
 	/**
@@ -72,10 +75,13 @@ class Module extends AbstractModule {
 			return;
 		}
 
-		$log = get_option( self::OPTION, array() );
-		if ( ! is_array( $log ) ) {
-			$log = array();
+		$dedupe_key = 'wp_superpowers_404_recent_' . md5( $uri );
+		if ( get_transient( $dedupe_key ) ) {
+			return;
 		}
+		set_transient( $dedupe_key, 1, MINUTE_IN_SECONDS );
+
+		$log = OptionsStore::get_array( self::OPTION );
 
 		$found = false;
 		foreach ( $log as &$entry ) {
@@ -89,15 +95,17 @@ class Module extends AbstractModule {
 		unset( $entry );
 
 		if ( ! $found ) {
-			array_unshift(
-				$log,
+			OptionsStore::append_capped(
+				self::OPTION,
 				array(
 					'url'       => $uri,
 					'count'     => 1,
 					'last_seen' => gmdate( 'c' ),
 					'referer'   => isset( $_SERVER['HTTP_REFERER'] ) ? esc_url_raw( wp_unslash( $_SERVER['HTTP_REFERER'] ) ) : '',
-				)
+				),
+				self::MAX
 			);
+			return;
 		}
 
 		usort(
@@ -107,7 +115,6 @@ class Module extends AbstractModule {
 			}
 		);
 
-		$log = array_slice( $log, 0, self::MAX );
-		update_option( self::OPTION, $log, false );
+		OptionsStore::set_array( self::OPTION, array_slice( $log, 0, self::MAX ) );
 	}
 }

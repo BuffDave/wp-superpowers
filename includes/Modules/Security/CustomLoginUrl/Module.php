@@ -9,7 +9,9 @@ namespace WP_Superpowers\Modules\Security\CustomLoginUrl;
 
 use WP_Superpowers\Core\AbstractModule;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Hide wp-login.php behind a custom slug.

@@ -9,7 +9,9 @@ namespace WP_Superpowers\Modules\AdminUX\CleanDashboard;
 
 use WP_Superpowers\Core\AbstractModule;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Simplify the WordPress dashboard for non-admin roles.

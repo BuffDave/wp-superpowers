@@ -9,7 +9,9 @@ namespace WP_Superpowers\Modules\MediaLibrary\Organizer;
 
 use WP_Superpowers\Core\AbstractModule;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * In-screen folder sidebar for the Media Library (List + Grid).
@@ -73,31 +75,7 @@ class Module extends AbstractModule {
 	 * @since 1.0.0
 	 */
 	public function register_taxonomy(): void {
-		register_taxonomy(
-			self::TAXONOMY,
-			'attachment',
-			array(
-				'labels'                => array(
-					'name'          => __( 'Media Folders', 'wp-superpowers' ),
-					'singular_name' => __( 'Media Folder', 'wp-superpowers' ),
-					'search_items'  => __( 'Search Folders', 'wp-superpowers' ),
-					'all_items'     => __( 'All Folders', 'wp-superpowers' ),
-					'edit_item'     => __( 'Edit Folder', 'wp-superpowers' ),
-					'update_item'   => __( 'Update Folder', 'wp-superpowers' ),
-					'add_new_item'  => __( 'Add New Folder', 'wp-superpowers' ),
-					'new_item_name' => __( 'New Folder Name', 'wp-superpowers' ),
-					'menu_name'     => __( 'Folders', 'wp-superpowers' ),
-				),
-				'hierarchical'          => false,
-				'public'                => false,
-				'show_ui'               => false,
-				'show_admin_column'     => true,
-				'show_in_rest'          => true,
-				'query_var'             => self::TAXONOMY,
-				'rewrite'               => false,
-				'update_count_callback' => array( __CLASS__, 'update_term_count' ),
-			)
-		);
+		Folders::register_taxonomy();
 	}
 
 	/**
@@ -109,29 +87,7 @@ class Module extends AbstractModule {
 	 * @since 1.0.0
 	 */
 	public static function update_term_count( $terms, $taxonomy ): void {
-		global $wpdb;
-
-		foreach ( (array) $terms as $term ) {
-			$term  = (int) $term;
-			$count = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-				$wpdb->prepare(
-					"SELECT COUNT(*) FROM {$wpdb->term_relationships} tr
-					INNER JOIN {$wpdb->posts} p ON p.ID = tr.object_id
-					WHERE tr.term_taxonomy_id = %d
-					AND p.post_type = 'attachment'
-					AND p.post_status = 'inherit'",
-					$term
-				)
-			);
-			$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-				$wpdb->term_taxonomy,
-				array( 'count' => $count ),
-				array( 'term_taxonomy_id' => $term )
-			);
-		}
-
-		// Callback receives term_taxonomy_ids — pass empty taxonomy like core helpers do.
-		clean_term_cache( $terms, '', false );
+		Folders::update_term_count( $terms, $taxonomy );
 	}
 
 	/**
@@ -141,73 +97,7 @@ class Module extends AbstractModule {
 	 * @since 1.0.0
 	 */
 	public static function get_tree_payload(): array {
-		$terms = get_terms(
-			array(
-				'taxonomy'   => self::TAXONOMY,
-				'hide_empty' => false,
-				'orderby'    => 'name',
-				'order'      => 'ASC',
-			)
-		);
-
-		$counts        = wp_count_posts( 'attachment' );
-		$all           = isset( $counts->inherit ) ? (int) $counts->inherit : 0;
-		$uncategorized = self::count_uncategorized();
-		$term_counts   = self::count_attachments_by_term();
-
-		$folders = array();
-		if ( ! is_wp_error( $terms ) && ! empty( $terms ) ) {
-			foreach ( $terms as $term ) {
-				$tid   = (int) $term->term_id;
-				$color = (string) get_term_meta( $tid, 'wp_superpowers_color', true );
-				$icon  = (string) get_term_meta( $tid, 'wp_superpowers_icon', true );
-				if ( ! $icon ) {
-					$icon = 'category';
-				}
-				$folders[] = array(
-					'id'    => $tid,
-					'name'  => $term->name,
-					'slug'  => $term->slug,
-					'count' => isset( $term_counts[ $tid ] ) ? (int) $term_counts[ $tid ] : 0,
-					'color' => $color,
-					'icon'  => $icon,
-				);
-			}
-		}
-
-		return array(
-			'folders'       => $folders,
-			'all_count'     => $all,
-			'uncategorized' => $uncategorized,
-		);
-	}
-
-	/**
-	 * Batched attachment counts keyed by term_id.
-	 *
-	 * @return array<int, int>
-	 * @since 1.0.0
-	 */
-	private static function count_attachments_by_term(): array {
-		global $wpdb;
-
-		$rows = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			"SELECT tt.term_id, COUNT(p.ID) AS cnt
-			FROM {$wpdb->term_taxonomy} tt
-			LEFT JOIN {$wpdb->term_relationships} tr ON tr.term_taxonomy_id = tt.term_taxonomy_id
-			LEFT JOIN {$wpdb->posts} p ON p.ID = tr.object_id AND p.post_type = 'attachment' AND p.post_status = 'inherit'
-			WHERE tt.taxonomy = 'wp_superpowers_media_folder'
-			GROUP BY tt.term_id",
-			ARRAY_A
-		);
-
-		$out = array();
-		if ( is_array( $rows ) ) {
-			foreach ( $rows as $row ) {
-				$out[ (int) $row['term_id'] ] = (int) $row['cnt'];
-			}
-		}
-		return $out;
+		return Folders::get_tree_payload();
 	}
 
 	/**
@@ -218,7 +108,7 @@ class Module extends AbstractModule {
 	 * @since 1.0.0
 	 */
 	public static function is_uncategorized_slug( string $slug ): bool {
-		return in_array( $slug, array( '__uncategorized__', 'uncategorized' ), true );
+		return Folders::is_uncategorized_slug( $slug );
 	}
 
 	/**
@@ -228,35 +118,7 @@ class Module extends AbstractModule {
 	 * @since 1.0.0
 	 */
 	public static function get_categorized_attachment_ids(): array {
-		global $wpdb;
-
-		$ids = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			"SELECT DISTINCT p.ID
-			FROM {$wpdb->posts} p
-			INNER JOIN {$wpdb->term_relationships} tr ON tr.object_id = p.ID
-			INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = tr.term_taxonomy_id
-			WHERE tt.taxonomy = 'wp_superpowers_media_folder'
-			AND p.post_type = 'attachment'
-			AND p.post_status = 'inherit'"
-		);
-
-		if ( ! is_array( $ids ) ) {
-			return array();
-		}
-
-		return array_values( array_filter( array_map( 'intval', $ids ) ) );
-	}
-
-	/**
-	 * Count attachments with no folder.
-	 *
-	 * @return int
-	 * @since 1.0.0
-	 */
-	private static function count_uncategorized(): int {
-		$counts = wp_count_posts( 'attachment' );
-		$all    = isset( $counts->inherit ) ? (int) $counts->inherit : 0;
-		return max( 0, $all - count( self::get_categorized_attachment_ids() ) );
+		return Folders::get_categorized_attachment_ids();
 	}
 
 	/**
@@ -271,15 +133,7 @@ class Module extends AbstractModule {
 	 * @since 1.0.0
 	 */
 	private function apply_uncategorized_args( array $args ): array {
-		$categorized = self::get_categorized_attachment_ids();
-		if ( empty( $categorized ) ) {
-			return $args;
-		}
-
-		$existing = isset( $args['post__not_in'] ) ? array_map( 'intval', (array) $args['post__not_in'] ) : array();
-		// phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in -- see rationale above; reliable filtering for a synthetic "uncategorized" bucket.
-		$args['post__not_in'] = array_values( array_unique( array_merge( $existing, $categorized ) ) );
-		return $args;
+		return Folders::apply_uncategorized_args( $args );
 	}
 
 	/**
@@ -290,25 +144,7 @@ class Module extends AbstractModule {
 	 * @since 1.0.0
 	 */
 	private function requested_folder_slug( array $args ): string {
-		if ( isset( $_REQUEST['query']['wp_superpowers_mo_folder'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			return sanitize_text_field( wp_unslash( $_REQUEST['query']['wp_superpowers_mo_folder'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput
-		}
-		if ( isset( $_REQUEST['query'][ self::TAXONOMY ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			return sanitize_text_field( wp_unslash( $_REQUEST['query'][ self::TAXONOMY ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput
-		}
-		if ( isset( $_GET['wp_superpowers_mo_folder'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			return sanitize_text_field( wp_unslash( $_GET['wp_superpowers_mo_folder'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		}
-		if ( isset( $_GET[ self::TAXONOMY ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			return sanitize_text_field( wp_unslash( $_GET[ self::TAXONOMY ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		}
-		if ( isset( $args['wp_superpowers_mo_folder'] ) ) {
-			return sanitize_text_field( (string) $args['wp_superpowers_mo_folder'] );
-		}
-		if ( isset( $args[ self::TAXONOMY ] ) ) {
-			return sanitize_text_field( (string) $args[ self::TAXONOMY ] );
-		}
-		return '';
+		return Folders::requested_folder_slug( $args );
 	}
 
 	/**
@@ -783,64 +619,7 @@ class Module extends AbstractModule {
 	 * @since 1.0.0
 	 */
 	public static function do_replace_file( int $id, array $file ) {
-		if ( empty( $file['name'] ) ) {
-			return new \WP_Error( 'invalid', __( 'File required.', 'wp-superpowers' ) );
-		}
-
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		require_once ABSPATH . 'wp-admin/includes/image.php';
-		require_once ABSPATH . 'wp-admin/includes/media.php';
-
-		$upload = wp_handle_upload(
-			$file,
-			array(
-				'test_form' => false,
-			)
-		);
-
-		if ( isset( $upload['error'] ) ) {
-			return new \WP_Error( 'upload_error', (string) $upload['error'] );
-		}
-
-		$original_mime = get_post_mime_type( $id );
-		$new_mime      = isset( $upload['type'] ) ? (string) $upload['type'] : '';
-		if ( $original_mime && $new_mime && $original_mime !== $new_mime ) {
-			if ( ! empty( $upload['file'] ) && file_exists( $upload['file'] ) ) {
-				wp_delete_file( $upload['file'] );
-			}
-			return new \WP_Error(
-				'mime_mismatch',
-				__( 'Replacement file must match the original MIME type.', 'wp-superpowers' )
-			);
-		}
-
-		$old_file = get_attached_file( $id );
-		if ( $old_file && file_exists( $old_file ) ) {
-			$meta = wp_get_attachment_metadata( $id );
-			if ( ! empty( $meta['sizes'] ) && is_array( $meta['sizes'] ) ) {
-				$dir = trailingslashit( dirname( $old_file ) );
-				foreach ( $meta['sizes'] as $size ) {
-					if ( ! empty( $size['file'] ) && file_exists( $dir . $size['file'] ) ) {
-						wp_delete_file( $dir . $size['file'] );
-					}
-				}
-			}
-			wp_delete_file( $old_file );
-		}
-
-		update_attached_file( $id, $upload['file'] );
-		wp_update_post(
-			array(
-				'ID'             => $id,
-				'post_mime_type' => $upload['type'],
-				'guid'           => $upload['url'],
-			)
-		);
-
-		$metadata = wp_generate_attachment_metadata( $id, $upload['file'] );
-		wp_update_attachment_metadata( $id, $metadata );
-
-		return true;
+		return FileTools::replace( $id, $file );
 	}
 
 	/**
@@ -916,72 +695,7 @@ class Module extends AbstractModule {
 	 * @since 1.0.0
 	 */
 	public static function do_rename_file( int $id, string $raw_base ) {
-		$old_file = get_attached_file( $id );
-		if ( ! $old_file || ! file_exists( $old_file ) ) {
-			return new \WP_Error( 'not_found', __( 'Original file not found.', 'wp-superpowers' ) );
-		}
-
-		$raw_base  = sanitize_file_name( $raw_base );
-		$extension = pathinfo( $old_file, PATHINFO_EXTENSION );
-		if ( '' === $raw_base ) {
-			return new \WP_Error( 'invalid', __( 'Filename required.', 'wp-superpowers' ) );
-		}
-
-		$new_basename = $extension ? $raw_base . '.' . $extension : $raw_base;
-		$dir          = trailingslashit( dirname( $old_file ) );
-		$unique       = wp_unique_filename( $dir, $new_basename );
-		$new_file     = $dir . $unique;
-
-		if ( $new_file === $old_file ) {
-			return new \WP_Error( 'unchanged', __( 'Filename is unchanged.', 'wp-superpowers' ) );
-		}
-
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename,WordPress.PHP.NoSilencedErrors -- intentional filesystem rename; failure is handled via the return-value check below.
-		if ( ! @rename( $old_file, $new_file ) ) {
-			return new \WP_Error( 'rename_failed', __( 'Could not rename the file on disk.', 'wp-superpowers' ) );
-		}
-
-		$meta = wp_get_attachment_metadata( $id );
-		if ( ! empty( $meta['sizes'] ) && is_array( $meta['sizes'] ) ) {
-			$old_base = pathinfo( $old_file, PATHINFO_FILENAME );
-			$new_base = pathinfo( $new_file, PATHINFO_FILENAME );
-			foreach ( $meta['sizes'] as $size => $info ) {
-				if ( empty( $info['file'] ) ) {
-					continue;
-				}
-				$old_size_path = $dir . $info['file'];
-				$new_size_name = $info['file'];
-				if ( 0 === strpos( $info['file'], $old_base ) ) {
-					$new_size_name = $new_base . substr( $info['file'], strlen( $old_base ) );
-				}
-				$new_size_path = $dir . $new_size_name;
-				if ( file_exists( $old_size_path ) && $old_size_path !== $new_size_path ) {
-					// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename,WordPress.PHP.NoSilencedErrors -- best-effort resize-file rename; primary file rename above is what matters.
-					@rename( $old_size_path, $new_size_path );
-				}
-				$meta['sizes'][ $size ]['file'] = $new_size_name;
-			}
-		}
-
-		if ( is_array( $meta ) ) {
-			$meta['file'] = _wp_relative_upload_path( $new_file );
-			wp_update_attachment_metadata( $id, $meta );
-		}
-
-		update_attached_file( $id, $new_file );
-
-		$uploads = wp_get_upload_dir();
-		$rel     = _wp_relative_upload_path( $new_file );
-		$new_url = trailingslashit( $uploads['baseurl'] ) . ltrim( (string) $rel, '/' );
-
-		wp_update_post(
-			array(
-				'ID'   => $id,
-				'guid' => $new_url,
-			)
-		);
-
-		return true;
+		return FileTools::rename( $id, $raw_base );
 	}
 
 	/**
@@ -1029,33 +743,6 @@ class Module extends AbstractModule {
 	 * @since 1.0.0
 	 */
 	public static function regenerate_attachment_sizes( int $id ): bool {
-		if ( ! wp_attachment_is_image( $id ) ) {
-			return false;
-		}
-
-		$file = get_attached_file( $id );
-		if ( ! $file || ! file_exists( $file ) ) {
-			return false;
-		}
-
-		require_once ABSPATH . 'wp-admin/includes/image.php';
-
-		$meta = wp_get_attachment_metadata( $id );
-		if ( ! empty( $meta['sizes'] ) && is_array( $meta['sizes'] ) ) {
-			$dir = trailingslashit( dirname( $file ) );
-			foreach ( $meta['sizes'] as $size ) {
-				if ( ! empty( $size['file'] ) && file_exists( $dir . $size['file'] ) ) {
-					wp_delete_file( $dir . $size['file'] );
-				}
-			}
-		}
-
-		$metadata = wp_generate_attachment_metadata( $id, $file );
-		if ( ! is_array( $metadata ) || empty( $metadata ) ) {
-			return false;
-		}
-
-		wp_update_attachment_metadata( $id, $metadata );
-		return true;
+		return FileTools::regenerate( $id );
 	}
 }

@@ -9,7 +9,9 @@ namespace WP_Superpowers\Modules\Security\HardeningToggles;
 
 use WP_Superpowers\Core\AbstractModule;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Miscellaneous security hardening switches.

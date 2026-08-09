@@ -9,7 +9,9 @@ namespace WP_Superpowers\Modules\SeoUtility\BackupExport;
 
 use WP_Superpowers\Core\AbstractModule;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Export/import content + Superpowers settings as JSON.

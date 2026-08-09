@@ -8,8 +8,11 @@
 namespace WP_Superpowers\Modules\ContentEditor\QuickCPT;
 
 use WP_Superpowers\Core\AbstractModule;
+use WP_Superpowers\Core\OptionsStore;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Register custom post types from the dashboard UI.
@@ -60,10 +63,7 @@ class Module extends AbstractModule {
 	 * @since 1.0.0
 	 */
 	public function register_types(): void {
-		$cpts = get_option( 'wp_superpowers_cpts', array() );
-		if ( ! is_array( $cpts ) ) {
-			return;
-		}
+		$cpts = OptionsStore::get_array( OptionsStore::CUSTOM_POST_TYPES );
 
 		foreach ( $cpts as $cpt ) {
 			$slug = sanitize_key( $cpt['slug'] ?? '' );

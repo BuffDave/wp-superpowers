@@ -9,7 +9,9 @@ namespace WP_Superpowers\Modules\AdminUX\LoginBranding;
 
 use WP_Superpowers\Core\AbstractModule;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Customize the WordPress login page.

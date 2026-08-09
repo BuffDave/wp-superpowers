@@ -8,9 +8,19 @@
 namespace WP_Superpowers\Core;
 
 use WP_Superpowers\Admin\AdminPage;
+use WP_Superpowers\Admin\Rest\AdminUxController;
+use WP_Superpowers\Admin\Rest\CodeSnippetsController;
+use WP_Superpowers\Admin\Rest\ContentEditorController;
+use WP_Superpowers\Admin\Rest\DevToolsController;
+use WP_Superpowers\Admin\Rest\MailFormsController;
+use WP_Superpowers\Admin\Rest\MediaOrganizerController;
 use WP_Superpowers\Admin\Rest\ModulesController;
+use WP_Superpowers\Admin\Rest\SecurityController;
+use WP_Superpowers\Admin\Rest\SeoUtilityController;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Singleton that wires the plugin together.
@@ -83,7 +93,21 @@ class Plugin {
 	 * @since 1.0.0
 	 */
 	public function register_rest(): void {
-		( new ModulesController( $this->modules ) )->register_routes();
+		$controllers = array(
+			new ModulesController( $this->modules ),
+			new DevToolsController( $this->modules ),
+			new SeoUtilityController( $this->modules ),
+			new ContentEditorController( $this->modules ),
+			new AdminUxController( $this->modules ),
+			new MediaOrganizerController( $this->modules ),
+			new MailFormsController( $this->modules ),
+			new SecurityController( $this->modules ),
+			new CodeSnippetsController( $this->modules ),
+		);
+
+		foreach ( $controllers as $controller ) {
+			$controller->register_routes();
+		}
 	}
 
 	/**

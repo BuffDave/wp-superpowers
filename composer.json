@@ -1,6 +1,7 @@
 {
   "name": "wp-superpowers/wp-superpowers",
   "description": "Modular WordPress toolkit — you don't need another plugin, just pick the right one.",
+  "homepage": "https://github.com/BuffDave/wp-superpowers",
   "type": "wordpress-plugin",
   "license": "GPL-2.0-or-later",
   "require": {

@@ -7,7 +7,9 @@
 
 namespace WP_Superpowers\Core;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Thin wrapper around the WordPress Options API.
@@ -16,8 +18,8 @@ defined( 'ABSPATH' ) || exit;
  */
 class Settings {
 
-	const OPTION_MODULES  = 'wp_superpowers_modules';
-	const OPTION_SETTINGS = 'wp_superpowers_module_settings';
+	const OPTION_MODULES  = OptionsStore::MODULES;
+	const OPTION_SETTINGS = OptionsStore::MODULE_SETTINGS;
 
 	/**
 	 * Get enabled/disabled map of modules.
@@ -136,17 +138,8 @@ class Settings {
 	 * @since 1.0.0
 	 */
 	public static function delete_all(): void {
-		delete_option( self::OPTION_MODULES );
-		delete_option( self::OPTION_SETTINGS );
-		delete_option( 'wp_superpowers_redirects' );
-		delete_option( 'wp_superpowers_404_log' );
-		delete_option( 'wp_superpowers_snippets' );
-		delete_option( 'wp_superpowers_cpts' );
-		delete_option( 'wp_superpowers_menu_editor' );
-		delete_option( 'wp_superpowers_menu_items' );
-		delete_option( 'wp_superpowers_login_attempts' );
-		delete_option( 'wp_superpowers_field_groups' );
-		delete_option( 'wp_superpowers_contact_forms' );
-		delete_option( 'wp_superpowers_contact_submissions' );
+		foreach ( OptionsStore::keys() as $key ) {
+			delete_option( $key );
+		}
 	}
 }

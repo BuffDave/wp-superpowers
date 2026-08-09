@@ -9,7 +9,9 @@ namespace WP_Superpowers\Modules\Security\RoleEditor;
 
 use WP_Superpowers\Core\AbstractModule;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Edit roles and capabilities from the dashboard.

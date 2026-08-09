@@ -9,7 +9,9 @@ namespace WP_Superpowers\Modules\ContentEditor\MetaInspector;
 
 use WP_Superpowers\Core\AbstractModule;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Show all post meta on the edit screen for developers.

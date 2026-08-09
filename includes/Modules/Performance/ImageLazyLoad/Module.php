@@ -9,7 +9,9 @@ namespace WP_Superpowers\Modules\Performance\ImageLazyLoad;
 
 use WP_Superpowers\Core\AbstractModule;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Add loading=lazy and decoding=async to images.

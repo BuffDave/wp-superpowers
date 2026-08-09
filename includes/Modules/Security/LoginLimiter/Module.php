@@ -8,8 +8,11 @@
 namespace WP_Superpowers\Modules\Security\LoginLimiter;
 
 use WP_Superpowers\Core\AbstractModule;
+use WP_Superpowers\Core\OptionsStore;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Limit failed login attempts and lock out IPs temporarily.
@@ -18,7 +21,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Module extends AbstractModule {
 
-	const OPTION = 'wp_superpowers_login_attempts';
+	const OPTION = OptionsStore::LOGIN_ATTEMPTS;
 
 	/**
 	 * {@inheritdoc}
@@ -100,8 +103,18 @@ class Module extends AbstractModule {
 	 * @since 1.0.0
 	 */
 	private function get_attempts(): array {
-		$data = get_option( self::OPTION, array() );
-		return is_array( $data ) ? $data : array();
+		$attempts = OptionsStore::get_array( self::OPTION );
+		$now      = time();
+
+		foreach ( $attempts as $ip => $attempt ) {
+			$locked_until = (int) ( $attempt['locked_until'] ?? 0 );
+			$last_attempt = (int) ( $attempt['last_attempt'] ?? 0 );
+			if ( $locked_until <= $now && $last_attempt < ( $now - DAY_IN_SECONDS ) ) {
+				unset( $attempts[ $ip ] );
+			}
+		}
+
+		return $attempts;
 	}
 
 	/**
@@ -147,16 +160,18 @@ class Module extends AbstractModule {
 			$attempts[ $ip ] = array(
 				'count'        => 0,
 				'locked_until' => 0,
+				'last_attempt' => 0,
 			);
 		}
 
 		++$attempts[ $ip ]['count'];
+		$attempts[ $ip ]['last_attempt'] = time();
 		if ( $attempts[ $ip ]['count'] >= $max ) {
 			$attempts[ $ip ]['locked_until'] = time() + $lockout;
 			$attempts[ $ip ]['count']        = 0;
 		}
 
-		update_option( self::OPTION, $attempts, false );
+		OptionsStore::set_array( self::OPTION, $attempts );
 	}
 
 	/**
@@ -170,7 +185,7 @@ class Module extends AbstractModule {
 		$attempts = $this->get_attempts();
 		if ( isset( $attempts[ $ip ] ) ) {
 			unset( $attempts[ $ip ] );
-			update_option( self::OPTION, $attempts, false );
+			OptionsStore::set_array( self::OPTION, $attempts );
 		}
 	}
 }

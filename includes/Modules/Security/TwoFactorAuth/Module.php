@@ -9,7 +9,9 @@ namespace WP_Superpowers\Modules\Security\TwoFactorAuth;
 
 use WP_Superpowers\Core\AbstractModule;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Email-based 6-digit two-factor authentication.

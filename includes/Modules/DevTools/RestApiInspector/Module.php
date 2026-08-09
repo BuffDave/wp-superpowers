@@ -9,7 +9,9 @@ namespace WP_Superpowers\Modules\DevTools\RestApiInspector;
 
 use WP_Superpowers\Core\AbstractModule;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Lists registered REST routes in the dashboard.

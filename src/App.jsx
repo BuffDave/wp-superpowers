@@ -3,7 +3,7 @@
  */
 import { useEffect, useMemo, useState } from '@wordpress/element';
 import { Spinner, Notice, TextControl } from '@wordpress/components';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { fetchModules } from './api/modules';
 import CategorySidebar from './components/CategorySidebar';
 import ModuleCard from './components/ModuleCard';
@@ -38,20 +38,25 @@ export default function App() {
 		);
 	};
 
-	const counts = useMemo( () => {
-		const c = { all: modules.length };
+	const { counts, enabledCounts } = useMemo( () => {
+		const totals = { all: modules.length };
+		const enabled = { all: 0 };
 		Object.keys( categories ).forEach( ( id ) => {
-			c[ id ] = modules.filter( ( m ) => m.category === id ).length;
+			totals[ id ] = 0;
+			enabled[ id ] = 0;
 		} );
-		return c;
-	}, [ modules, categories ] );
-
-	const enabledCounts = useMemo( () => {
-		const c = { all: modules.filter( ( m ) => m.enabled ).length };
-		Object.keys( categories ).forEach( ( id ) => {
-			c[ id ] = modules.filter( ( m ) => m.category === id && m.enabled ).length;
+		modules.forEach( ( module ) => {
+			if ( module.enabled ) {
+				enabled.all += 1;
+			}
+			if ( Object.prototype.hasOwnProperty.call( totals, module.category ) ) {
+				totals[ module.category ] += 1;
+				if ( module.enabled ) {
+					enabled[ module.category ] += 1;
+				}
+			}
 		} );
-		return c;
+		return { counts: totals, enabledCounts: enabled };
 	}, [ modules, categories ] );
 
 	const searchQuery = search.trim().toLowerCase();
@@ -206,9 +211,4 @@ export default function App() {
 			) }
 		</div>
 	);
-}
-
-function sprintf( format, ...args ) {
-	let i = 0;
-	return format.replace( /%\d*\$?[sd]/g, () => String( args[ i++ ] ) );
 }

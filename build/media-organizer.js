@@ -1,1303 +1,830 @@
 (() => {
-  // src/media-organizer/index.js
-  (function() {
-    "use strict";
-    const cfg = window.wpSuperpowersMedia || null;
-    if (!cfg) {
-      return;
-    }
-    const TAX = cfg.taxonomy || "wp_superpowers_media_folder";
-    const FILTER_KEY = "wp_superpowers_mo_folder";
-    const i18n = cfg.i18n || {};
-    function setupApiFetch() {
-      if (!window.wp || typeof window.wp.apiFetch !== "function" || setupApiFetch.done) {
-        return;
-      }
-      setupApiFetch.done = true;
-      const fetchApi = window.wp.apiFetch;
-      if (cfg.nonce && typeof fetchApi.createNonceMiddleware === "function") {
-        fetchApi.use(fetchApi.createNonceMiddleware(cfg.nonce));
-      }
-      if (cfg.restUrl && typeof fetchApi.createRootURLMiddleware === "function") {
-        const root = String(cfg.restUrl).replace(/wp-superpowers\/v1\/?$/, "");
-        if (root) {
-          fetchApi.use(fetchApi.createRootURLMiddleware(root));
-        }
-      }
-    }
-    setupApiFetch();
-    function apiErrorMessage(err) {
-      if (!err) {
-        return "Request failed.";
-      }
-      if (typeof err.message === "string" && err.message) {
-        return err.message;
-      }
-      if (err.data && err.data.message) {
-        return err.data.message;
-      }
-      if (typeof err.code === "string" && err.code) {
-        return err.code;
-      }
+  // src/media-organizer/api.js
+  var config = {};
+  function apiErrorMessage(error) {
+    var _a;
+    if (!error) {
       return "Request failed.";
     }
-    let state = {
-      folders: cfg.folders || cfg.tree || [],
-      allCount: cfg.allCount || 0,
-      uncategorized: cfg.uncategorized || 0,
-      active: cfg.active || "",
-      mode: cfg.mode || "grid",
-      filterTerm: ""
-    };
-    let internalDragActive = false;
-    let documentDragGuardBound = false;
-    function isFileDragEvent(e) {
-      if (!e || !e.dataTransfer) {
-        return false;
-      }
-      const types = e.dataTransfer.types;
-      if (!types) {
-        return false;
-      }
-      if (typeof types.contains === "function") {
-        return types.contains("Files");
-      }
-      if (typeof types.indexOf === "function") {
-        return types.indexOf("Files") !== -1;
-      }
-      return Array.prototype.indexOf.call(types, "Files") !== -1;
+    return error.message || ((_a = error.data) == null ? void 0 : _a.message) || error.code || "Request failed.";
+  }
+  function configureApi(nextConfig) {
+    var _a;
+    config = nextConfig || {};
+    const apiFetch = (_a = window.wp) == null ? void 0 : _a.apiFetch;
+    if (!apiFetch || configureApi.done) {
+      return;
     }
-    function hideUploaderOverlay() {
-      document.querySelectorAll(".uploader-window").forEach(function(el) {
-        el.style.setProperty("display", "none", "important");
-        el.style.setProperty("opacity", "0", "important");
-      });
+    configureApi.done = true;
+    if (config.nonce && apiFetch.createNonceMiddleware) {
+      apiFetch.use(apiFetch.createNonceMiddleware(config.nonce));
     }
-    function beginInternalDrag() {
-      internalDragActive = true;
-      hideUploaderOverlay();
-      patchMediaUploaderShow();
-    }
-    function endInternalDrag() {
-      internalDragActive = false;
-      hideUploaderOverlay();
-    }
-    function patchUploaderDropzone() {
-      if (!window.jQuery) {
-        return;
-      }
-      const $body = window.jQuery(document.body);
-      if ($body.data("wpsMoDropzonePatched")) {
-        return;
-      }
-      $body.on("dropzone:enter.wpsMo", function(e) {
-        if (internalDragActive) {
-          e.stopImmediatePropagation();
-          hideUploaderOverlay();
-          return false;
-        }
-      });
-      $body.data("wpsMoDropzonePatched", true);
-    }
-    function patchMediaUploaderShow() {
-      try {
-        const frame = window.wp && wp.media && wp.media.frames && wp.media.frames.browse;
-        if (!frame || !frame.uploader || frame.uploader._wpsMoShowPatched) {
-          return;
-        }
-        const originalShow = frame.uploader.show;
-        frame.uploader.show = function() {
-          if (internalDragActive) {
-            return frame.uploader;
-          }
-          return originalShow.apply(this, arguments);
-        };
-        frame.uploader._wpsMoShowPatched = true;
-      } catch (err) {
+    if (config.restUrl && apiFetch.createRootURLMiddleware) {
+      const root = String(config.restUrl).replace(/wp-superpowers\/v1\/?$/, "");
+      if (root) {
+        apiFetch.use(apiFetch.createRootURLMiddleware(root));
       }
     }
-    function bindUploaderOverlayGuard() {
-      if (documentDragGuardBound) {
-        return;
-      }
-      documentDragGuardBound = true;
-      document.addEventListener(
-        "dragover",
-        function(e) {
-          if (!internalDragActive || isFileDragEvent(e)) {
-            return;
-          }
-          hideUploaderOverlay();
-        },
-        true
-      );
-      patchUploaderDropzone();
-    }
-    const FOLDER_COLORS = [
-      "",
-      "#d63638",
-      "#00a32a",
-      "#dba617",
-      "#9b51e0",
-      "#d54e21",
-      "#00a3ad",
-      "#c9356e"
-    ];
-    const FOLDER_ICONS = [
-      "category",
-      "open-folder",
-      "star-filled",
-      "heart",
-      "tag",
-      "images-alt2",
-      "archive",
-      "portfolio"
-    ];
-    function api(path, method, body) {
-      const restPath = "wp-superpowers/v1" + path;
-      const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
-      if (window.wp && typeof window.wp.apiFetch === "function") {
-        const opts = {
-          path: restPath,
-          method: method || "GET"
-        };
-        if (isFormData) {
-          opts.body = body;
-        } else if (body) {
-          opts.data = body;
-        }
-        return window.wp.apiFetch(opts).catch(function(err) {
-          throw new Error(apiErrorMessage(err));
-        });
-      }
-      const base = String(cfg.restUrl || "").replace(/\/$/, "");
-      const url = base + path;
-      const headers = {
-        "X-WP-Nonce": cfg.nonce
+  }
+  function api(path, method = "GET", body) {
+    var _a;
+    const isFormData = "undefined" !== typeof FormData && body instanceof FormData;
+    if ((_a = window.wp) == null ? void 0 : _a.apiFetch) {
+      const options = {
+        path: `wp-superpowers/v1${path}`,
+        method
       };
-      if (!isFormData) {
-        headers["Content-Type"] = "application/json";
+      if (isFormData) {
+        options.body = body;
+      } else if (body) {
+        options.data = body;
       }
-      return fetch(url, {
-        method: method || "GET",
-        headers,
-        credentials: "same-origin",
-        body: body ? isFormData ? body : JSON.stringify(body) : void 0
-      }).then(function(res) {
-        const ctype = (res.headers.get("content-type") || "").toLowerCase();
-        if (ctype.indexOf("application/json") === -1) {
-          throw new Error(
-            res.ok ? "Unexpected response from server." : "Server error (HTTP " + res.status + "). Check wp-content/debug.log."
-          );
-        }
-        return res.json().then(function(data) {
-          if (!res.ok) {
-            throw new Error(data && data.message || res.statusText);
-          }
-          return data;
-        });
+      return window.wp.apiFetch(options).catch((error) => {
+        throw new Error(apiErrorMessage(error));
       });
     }
-    function applyPayload(data) {
-      if (!data) {
+    const headers = { "X-WP-Nonce": config.nonce };
+    if (!isFormData) {
+      headers["Content-Type"] = "application/json";
+    }
+    return fetch(`${String(config.restUrl || "").replace(/\/$/, "")}${path}`, {
+      method,
+      headers,
+      credentials: "same-origin",
+      body: body ? isFormData ? body : JSON.stringify(body) : void 0
+    }).then(async (response) => {
+      const type = (response.headers.get("content-type") || "").toLowerCase();
+      if (!type.includes("application/json")) {
+        throw new Error(
+          response.ok ? "Unexpected response from server." : `Server error (HTTP ${response.status}). Check wp-content/debug.log.`
+        );
+      }
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error((data == null ? void 0 : data.message) || response.statusText);
+      }
+      return data;
+    });
+  }
+
+  // src/media-organizer/drag-drop.js
+  function initDragDrop({ assign, getSelectedIds, isListMode }) {
+    let internalDrag = false;
+    let guardBound = false;
+    const hideUploader = () => document.querySelectorAll(".uploader-window").forEach((element) => {
+      element.style.setProperty("display", "none", "important");
+      element.style.setProperty("opacity", "0", "important");
+    });
+    const isFileDrag = (event) => {
+      var _a;
+      const types = (_a = event == null ? void 0 : event.dataTransfer) == null ? void 0 : _a.types;
+      return !!types && Array.from(types).includes("Files");
+    };
+    const patchUploader = () => {
+      var _a, _b, _c, _d;
+      const uploader = (_d = (_c = (_b = (_a = window.wp) == null ? void 0 : _a.media) == null ? void 0 : _b.frames) == null ? void 0 : _c.browse) == null ? void 0 : _d.uploader;
+      if (!uploader || uploader._wpsMoShowPatched) {
         return;
       }
-      state.folders = data.folders || [];
-      state.allCount = data.all_count != null ? data.all_count : state.allCount;
-      state.uncategorized = data.uncategorized != null ? data.uncategorized : state.uncategorized;
-      renderTree();
-      closeMoveMenu();
-      refreshOpenFolderSelects();
-    }
-    let refreshCountsTimer = null;
-    function refreshFolderCounts() {
-      if (refreshCountsTimer) {
-        window.clearTimeout(refreshCountsTimer);
-      }
-      refreshCountsTimer = window.setTimeout(function() {
-        refreshCountsTimer = null;
-        api("/actions/media-folders", "GET").then(applyPayload).catch(function() {
-        });
-      }, 300);
-    }
-    let libraryHooksBound = false;
-    function bindLibraryLifecycleHooks() {
-      if (libraryHooksBound || isListMode()) {
-        return false;
-      }
-      if (!window.wp || !wp.media || !wp.media.frame || !wp.media.frame.state) {
-        return false;
-      }
-      const library = wp.media.frame.state().get("library");
-      if (!library || typeof library.on !== "function") {
-        return false;
-      }
-      libraryHooksBound = true;
-      if (wp.Uploader && wp.Uploader.queue && typeof wp.Uploader.queue.on === "function") {
-        wp.Uploader.queue.on("add", function() {
-          if (state.active) {
-            selectFolder("");
-          }
-        });
-        wp.Uploader.queue.on("reset", function() {
-          refreshFolderCounts();
-        });
-      }
-      library.on("remove", function() {
-        refreshFolderCounts();
-      });
-      return true;
-    }
-    function folderSelectOptionsHtml(currentId) {
-      const selected = parseInt(currentId, 10) || 0;
-      let html = '<option value="0"' + (selected === 0 ? " selected" : "") + ">" + esc(i18n.uncategorized || "Uncategorized") + "</option>";
-      state.folders.forEach(function(f) {
-        html += '<option value="' + f.id + '"' + (selected === parseInt(f.id, 10) ? " selected" : "") + ">" + esc(f.name) + "</option>";
-      });
-      return html;
-    }
-    function refreshOpenFolderSelects() {
-      document.querySelectorAll(".wps-mo-folder-select").forEach(function(select) {
-        const current = parseInt(select.value, 10) || 0;
-        select.innerHTML = folderSelectOptionsHtml(current);
-        select.value = String(current);
-        if (select.hasAttribute("data-classic-folder-select")) {
-          select.setAttribute("data-previous-folder", String(current));
-        }
-      });
-    }
-    function initClassicFolderSelects() {
-      document.querySelectorAll(".wps-mo-folder-select[data-classic-folder-select]").forEach(function(select) {
-        if (!select.hasAttribute("data-previous-folder")) {
-          select.setAttribute("data-previous-folder", select.value || "0");
-        }
-        if (select._wpsMoFocusBound) {
-          return;
-        }
-        select._wpsMoFocusBound = true;
-        select.addEventListener("focus", function() {
-          select.setAttribute("data-previous-folder", select.value || "0");
-        });
-      });
-    }
-    function injectAttachmentPanel(view) {
-      if (!view || !view.$el || !view.model) {
+      const show = uploader.show;
+      uploader.show = function() {
+        return internalDrag ? uploader : show.apply(this, arguments);
+      };
+      uploader._wpsMoShowPatched = true;
+    };
+    const bindGuard = () => {
+      if (guardBound) {
         return;
       }
-      view.$el.find(".wps-mo-attachment-panel").remove();
-      const $settings = view.$el.find(".settings").first();
-      const $target = $settings.length ? $settings : view.$el.find(".attachment-info").first();
-      if (!$target.length) {
-        return;
+      guardBound = true;
+      document.addEventListener("dragover", (event) => {
+        if (internalDrag && !isFileDrag(event)) {
+          hideUploader();
+        }
+      }, true);
+      if (window.jQuery) {
+        const body = window.jQuery(document.body);
+        if (!body.data("wpsMoDropzonePatched")) {
+          body.on("dropzone:enter.wpsMo", (event) => {
+            if (internalDrag) {
+              event.stopImmediatePropagation();
+              hideUploader();
+              return false;
+            }
+          });
+          body.data("wpsMoDropzonePatched", true);
+        }
       }
-      const currentId = view.model.get("wp_superpowers_folder_id");
-      const isImage = view.model.get("type") === "image";
-      const attachmentId = view.model.get("id");
-      const filename = String(view.model.get("filename") || "");
-      const basename = filename.replace(/\.[^.]+$/, "");
-      const panelTitle = i18n.panelTitle || "WP Superpowers";
-      let html = '<div class="wps-mo-attachment-panel">';
-      html += '<div class="wps-mo-panel-header">';
-      html += '<span class="wps-mo-panel-title dashicons dashicons-superhero" aria-hidden="true"></span>';
-      html += '<span class="wps-mo-panel-title-text">' + esc(panelTitle) + "</span>";
-      html += "</div>";
-      html += '<div class="wps-mo-panel-body">';
-      html += '<div class="wps-mo-panel-row wps-mo-attachment-folder">';
-      html += '<label class="wps-mo-panel-label" for="wps-mo-folder-' + view.cid + '">' + esc(i18n.folder || "Folder") + "</label>";
-      html += '<select id="wps-mo-folder-' + view.cid + '" class="wps-mo-folder-select">' + folderSelectOptionsHtml(currentId) + "</select>";
-      html += "</div>";
-      html += '<div class="wps-mo-panel-row wps-mo-attachment-file-tools" data-attachment-id="' + esc(String(attachmentId)) + '" data-filename="' + esc(basename) + '">';
-      html += '<span class="wps-mo-panel-label">' + esc(i18n.fileTools || "File tools") + "</span>";
-      html += '<div class="wps-mo-file-tools-btns">';
-      html += '<button type="button" class="button wps-mo-replace-btn"><span class="dashicons dashicons-upload" aria-hidden="true"></span>' + esc(i18n.replaceFile || "Replace file") + "</button>";
-      html += '<button type="button" class="button wps-mo-rename-btn"><span class="dashicons dashicons-edit" aria-hidden="true"></span>' + esc(i18n.rename || "Rename") + "</button>";
-      if (isImage) {
-        html += '<button type="button" class="button wps-mo-regenerate-btn"><span class="dashicons dashicons-image-rotate" aria-hidden="true"></span>' + esc(i18n.regenerateThumbnails || "Regenerate thumbnails") + "</button>";
+    };
+    const begin = () => {
+      internalDrag = true;
+      hideUploader();
+      patchUploader();
+    };
+    const end = () => {
+      internalDrag = false;
+      hideUploader();
+      document.querySelectorAll(".wps-mo-item.is-drop-target").forEach((item) => item.classList.remove("is-drop-target"));
+    };
+    const dragData = (event, id) => {
+      let ids = getSelectedIds();
+      if (!ids.includes(id)) {
+        ids = [id];
       }
-      html += '<input type="file" class="wps-mo-replace-input" hidden />';
-      html += "</div></div></div></div>";
-      $target.append(html);
-      const toolsEl = $target.find(".wps-mo-attachment-file-tools").last().get(0);
-      if (toolsEl) {
-        toolsEl._wpsMoView = view;
-      }
-    }
-    function setFileToolsDisabled(root, disabled) {
+      event.dataTransfer.setData("application/json", JSON.stringify({ ids }));
+      event.dataTransfer.setData("text/plain", String(id));
+      event.dataTransfer.effectAllowed = "move";
+      begin();
+    };
+    const makeDraggable = (root, selector, canDrag) => {
+      root == null ? void 0 : root.querySelectorAll(selector).forEach((element) => {
+        if (!element.hasAttribute("draggable") && canDrag(element)) {
+          element.setAttribute("draggable", "true");
+        }
+      });
+    };
+    const observe = (root, selector, canDrag) => {
       if (!root) {
         return;
       }
-      root.querySelectorAll(".wps-mo-file-tools-btns button").forEach(function(btn) {
-        btn.disabled = disabled;
-      });
-    }
-    function bustCachedUrl(url, stamp) {
-      if (!url) {
-        return url;
+      makeDraggable(root, selector, canDrag);
+      new MutationObserver(() => makeDraggable(root, selector, canDrag)).observe(root, { childList: true, subtree: true });
+    };
+    const bindGrid = () => {
+      const browser = document.querySelector(".attachments-browser") || document.querySelector("#wp-media-grid") || document.querySelector(".media-frame-content");
+      if (!browser || browser._wpsMoDragBound) {
+        return false;
       }
-      const token = stamp || Date.now();
-      return url + (url.indexOf("?") >= 0 ? "&" : "?") + "_wpsv=" + token;
-    }
-    function refreshAttachmentDetailsView(view, attachment) {
+      browser._wpsMoDragBound = true;
+      const attachObserver = () => {
+        const root = browser.querySelector(".attachments");
+        if (!root) {
+          return false;
+        }
+        observe(root, ".attachment", () => true);
+        return true;
+      };
+      if (!attachObserver()) {
+        let tries = 0;
+        const retry = () => {
+          if (attachObserver() || ++tries > 40) {
+            return;
+          }
+          window.setTimeout(retry, 200);
+        };
+        retry();
+      }
+      browser.addEventListener("dragstart", (event) => {
+        const item = event.target.closest(".attachment");
+        const id = Number.parseInt(item == null ? void 0 : item.dataset.id, 10) || 0;
+        if (item && id && event.dataTransfer) {
+          dragData(event, id);
+          item.classList.add("wps-mo-dragging");
+        }
+      });
+      browser.addEventListener("dragend", (event) => {
+        var _a;
+        (_a = event.target.closest(".attachment")) == null ? void 0 : _a.classList.remove("wps-mo-dragging");
+        end();
+      });
+      return true;
+    };
+    const bindList = () => {
+      const list = document.getElementById("the-list");
+      if (!list || list._wpsMoDragBound) {
+        return false;
+      }
+      list._wpsMoDragBound = true;
+      observe(list, "tr", (row) => !!row.querySelector('input[name="media[]"]'));
+      list.addEventListener("dragstart", (event) => {
+        var _a;
+        const row = event.target.closest("tr");
+        const id = Number.parseInt((_a = row == null ? void 0 : row.querySelector('input[name="media[]"]')) == null ? void 0 : _a.value, 10) || 0;
+        if (row && id && event.dataTransfer) {
+          dragData(event, id);
+          row.classList.add("wps-mo-dragging");
+        }
+      });
+      list.addEventListener("dragend", (event) => {
+        var _a;
+        (_a = event.target.closest("tr")) == null ? void 0 : _a.classList.remove("wps-mo-dragging");
+        end();
+      });
+      return true;
+    };
+    const bindTargets = (sidebar) => {
+      const tree = sidebar == null ? void 0 : sidebar.querySelector("#wps-mo-tree");
+      if (!tree || tree._wpsMoDropBound) {
+        return;
+      }
+      tree._wpsMoDropBound = true;
+      tree.addEventListener("dragover", (event) => {
+        const item = event.target.closest(".wps-mo-item[data-folder-id]");
+        if (!item || !item.dataset.folderId || "all" === item.dataset.folderId) {
+          return;
+        }
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+        tree.querySelectorAll(".wps-mo-item.is-drop-target").forEach((current) => {
+          if (current !== item) {
+            current.classList.remove("is-drop-target");
+          }
+        });
+        item.classList.add("is-drop-target");
+      });
+      tree.addEventListener("dragleave", (event) => {
+        const item = event.target.closest(".wps-mo-item");
+        if (item && !item.contains(event.relatedTarget)) {
+          item.classList.remove("is-drop-target");
+        }
+      });
+      tree.addEventListener("drop", (event) => {
+        const item = event.target.closest(".wps-mo-item[data-folder-id]");
+        const folderId = item == null ? void 0 : item.dataset.folderId;
+        if (!item || !folderId || "all" === folderId) {
+          return;
+        }
+        event.preventDefault();
+        item.classList.remove("is-drop-target");
+        let ids = [];
+        try {
+          ids = JSON.parse(event.dataTransfer.getData("application/json") || "{}").ids || [];
+        } catch (error) {
+          ids = [];
+        }
+        ids = ids.map((value) => Number.parseInt(value, 10)).filter((value) => value > 0);
+        if (!ids.length) {
+          const id = Number.parseInt(event.dataTransfer.getData("text/plain"), 10);
+          ids = id ? [id] : [];
+        }
+        if (ids.length) {
+          assign(ids, folderId).catch((error) => window.alert(error.message));
+        }
+      });
+    };
+    bindGuard();
+    return {
+      bind(sidebar) {
+        bindTargets(sidebar);
+        return isListMode() ? bindList() : bindGrid();
+      },
+      patchUploader
+    };
+  }
+
+  // src/media-organizer/file-tools.js
+  function initFileTools({ api: api2, assign, config: config3, esc, folderOptions, state }) {
+    const i18n = config3.i18n || {};
+    const injectPanel = (view) => {
+      if (!(view == null ? void 0 : view.$el) || !view.model) {
+        return;
+      }
+      view.$el.find(".wps-mo-attachment-panel").remove();
+      const target = view.$el.find(".settings").first().length ? view.$el.find(".settings").first() : view.$el.find(".attachment-info").first();
+      if (!target.length) {
+        return;
+      }
+      const id = view.model.get("id");
+      const filename = String(view.model.get("filename") || "").replace(/\.[^.]+$/, "");
+      const image = "image" === view.model.get("type");
+      target.append(`<div class="wps-mo-attachment-panel"><div class="wps-mo-panel-header"><span class="wps-mo-panel-title dashicons dashicons-superhero" aria-hidden="true"></span><span class="wps-mo-panel-title-text">${esc(i18n.panelTitle || "WP Superpowers")}</span></div><div class="wps-mo-panel-body"><div class="wps-mo-panel-row wps-mo-attachment-folder"><label class="wps-mo-panel-label" for="wps-mo-folder-${view.cid}">${esc(i18n.folder || "Folder")}</label><select id="wps-mo-folder-${view.cid}" class="wps-mo-folder-select">${folderOptions(view.model.get("wp_superpowers_folder_id"))}</select></div><div class="wps-mo-panel-row wps-mo-attachment-file-tools" data-attachment-id="${id}" data-filename="${esc(filename)}"><span class="wps-mo-panel-label">${esc(i18n.fileTools || "File tools")}</span><div class="wps-mo-file-tools-btns"><button type="button" class="button wps-mo-replace-btn"><span class="dashicons dashicons-upload" aria-hidden="true"></span>${esc(i18n.replaceFile || "Replace file")}</button><button type="button" class="button wps-mo-rename-btn"><span class="dashicons dashicons-edit" aria-hidden="true"></span>${esc(i18n.rename || "Rename")}</button>${image ? `<button type="button" class="button wps-mo-regenerate-btn"><span class="dashicons dashicons-image-rotate" aria-hidden="true"></span>${esc(i18n.regenerateThumbnails || "Regenerate thumbnails")}</button>` : ""}<input type="file" class="wps-mo-replace-input" hidden /></div></div></div></div>`);
+      const root = target.find(".wps-mo-attachment-file-tools").last().get(0);
+      if (root) {
+        root._wpsMoView = view;
+      }
+    };
+    const refreshView = (view, attachment) => {
+      var _a, _b, _c, _d, _e, _f, _g, _h;
       if (!view || !attachment) {
         return;
       }
       view.model.set(attachment);
-      if (typeof view.render === "function") {
-        view.render();
-      }
-      injectAttachmentPanel(view);
+      (_a = view.render) == null ? void 0 : _a.call(view);
+      injectPanel(view);
       const stamp = Date.now();
-      const previewUrl = attachment.sizes && attachment.sizes.full && attachment.sizes.full.url || attachment.sizes && attachment.sizes.large && attachment.sizes.large.url || attachment.url || attachment.icon;
-      const thumbUrl = attachment.sizes && attachment.sizes.thumbnail && attachment.sizes.thumbnail.url || previewUrl;
-      if (view.$el && previewUrl) {
-        view.$el.find("img.details-image").attr("src", bustCachedUrl(previewUrl, stamp));
+      const preview = ((_c = (_b = attachment.sizes) == null ? void 0 : _b.full) == null ? void 0 : _c.url) || ((_e = (_d = attachment.sizes) == null ? void 0 : _d.large) == null ? void 0 : _e.url) || attachment.url || attachment.icon;
+      const thumb = ((_g = (_f = attachment.sizes) == null ? void 0 : _f.thumbnail) == null ? void 0 : _g.url) || preview;
+      if (preview) {
+        (_h = view.$el) == null ? void 0 : _h.find("img.details-image").attr("src", `${preview}${preview.includes("?") ? "&" : "?"}_wpsv=${stamp}`);
       }
-      const id = attachment.id;
-      if (id) {
-        document.querySelectorAll(
-          '.attachments .attachment[data-id="' + id + '"] img, li.attachment[data-id="' + id + '"] img'
-        ).forEach(function(img) {
-          img.src = bustCachedUrl(thumbUrl || previewUrl, stamp);
+      if (attachment.id && thumb) {
+        document.querySelectorAll(`.attachments .attachment[data-id="${attachment.id}"] img, li.attachment[data-id="${attachment.id}"] img`).forEach((image) => {
+          image.src = `${thumb}${thumb.includes("?") ? "&" : "?"}_wpsv=${stamp}`;
         });
       }
-    }
-    function refreshClassicAttachmentPreview(attachment) {
-      if (!attachment || !attachment.id) {
+    };
+    const refreshClassic = (attachment) => {
+      var _a, _b, _c, _d, _e;
+      if (!(attachment == null ? void 0 : attachment.id)) {
         return;
       }
-      const id = attachment.id;
+      const preview = ((_b = (_a = attachment.sizes) == null ? void 0 : _a.full) == null ? void 0 : _b.url) || ((_d = (_c = attachment.sizes) == null ? void 0 : _c.large) == null ? void 0 : _d.url) || attachment.url || attachment.icon;
       const stamp = Date.now();
-      const previewUrl = attachment.sizes && attachment.sizes.full && attachment.sizes.full.url || attachment.sizes && attachment.sizes.large && attachment.sizes.large.url || attachment.url || attachment.icon;
-      document.querySelectorAll(
-        "#media-head-" + id + " img.thumbnail, #thumbnail-head-" + id + " img, .wp_attachment_image img.thumbnail"
-      ).forEach(function(img) {
-        img.src = bustCachedUrl(previewUrl, stamp);
-      });
-      const video = document.querySelector(
-        "#media-head-" + id + " video, .wp_attachment_holder video"
-      );
-      if (video && attachment.url) {
-        const bustedUrl = bustCachedUrl(attachment.url, stamp);
-        video.querySelectorAll("source").forEach(function(source) {
-          source.src = bustedUrl;
+      if (preview) {
+        document.querySelectorAll(`#media-head-${attachment.id} img.thumbnail, #thumbnail-head-${attachment.id} img, .wp_attachment_image img.thumbnail`).forEach((image) => {
+          image.src = `${preview}${preview.includes("?") ? "&" : "?"}_wpsv=${stamp}`;
         });
-        if (!video.querySelector("source")) {
-          video.src = bustedUrl;
-        }
-        if (typeof video.load === "function") {
-          video.load();
-        }
       }
       if (attachment.url) {
-        const urlInput = document.getElementById("attachment_url");
-        if (urlInput) {
-          urlInput.value = attachment.url;
+        const input = document.getElementById("attachment_url");
+        if (input) {
+          input.value = attachment.url;
         }
-        const downloadLink = document.querySelector(".misc-pub-download a");
-        if (downloadLink) {
-          downloadLink.href = attachment.url;
+        const link = document.querySelector(".misc-pub-download a");
+        if (link) {
+          link.href = attachment.url;
         }
       }
       if (attachment.filename) {
-        const filenameEl = document.querySelector(".misc-pub-filename strong");
-        if (filenameEl) {
-          filenameEl.textContent = attachment.filename;
-        }
+        (_e = document.querySelector(".misc-pub-filename strong")) == null ? void 0 : _e.replaceChildren(attachment.filename);
         const basename = String(attachment.filename).replace(/\.[^.]+$/, "");
-        document.querySelectorAll(
-          '.wps-mo-classic-file-tools[data-attachment-id="' + id + '"], .wps-mo-attachment-file-tools[data-attachment-id="' + id + '"]'
-        ).forEach(function(el) {
-          el.setAttribute("data-filename", basename);
-        });
+        document.querySelectorAll(`[data-attachment-id="${attachment.id}"]`).forEach((root) => root.dataset.filename = basename);
       }
-      if (attachment.sizes && attachment.sizes.full) {
-        const dims = document.getElementById("media-dims-" + id);
-        if (dims) {
-          dims.textContent = attachment.sizes.full.width + " by " + attachment.sizes.full.height + " pixels";
-        }
+    };
+    const rootFor = (element) => element == null ? void 0 : element.closest(".wps-mo-classic-file-tools, .wps-mo-attachment-file-tools, .wps-mo-attachment-panel, .wps-mo-classic-panel-wrap");
+    const attachmentId = (root) => {
+      var _a, _b;
+      return Number.parseInt((root == null ? void 0 : root.dataset.attachmentId) || ((_b = (_a = root == null ? void 0 : root._wpsMoView) == null ? void 0 : _a.model) == null ? void 0 : _b.get("id")), 10) || 0;
+    };
+    const disable = (root, disabled) => root == null ? void 0 : root.querySelectorAll(".wps-mo-file-tools-btns button").forEach((button) => button.disabled = disabled);
+    const perform = (root, payload, body = payload) => api2("/actions/media-file", "POST", body).then((data) => {
+      if (root._wpsMoView && (data == null ? void 0 : data.attachment)) {
+        refreshView(root._wpsMoView, data.attachment);
+      } else if ((data == null ? void 0 : data.attachment) && ("attachment-edit" === config3.context || root.closest(".wps-mo-classic-panel-wrap, .wps-mo-classic-file-tools"))) {
+        refreshClassic(data.attachment);
       }
-    }
-    function isClassicAttachmentPanel(root) {
-      if (cfg.context === "attachment-edit") {
-        return true;
-      }
-      return !!(root && root.closest && root.closest(".wps-mo-classic-panel-wrap, .wps-mo-classic-file-tools"));
-    }
-    function performFileAction(attachmentId, payload, formData, options) {
-      const opts = options || {};
-      const body = formData || payload;
-      return api("/actions/media-file", "POST", body).then(function(data) {
-        if (opts.view && data && data.attachment) {
-          refreshAttachmentDetailsView(opts.view, data.attachment);
-        } else if (data && data.attachment && isClassicAttachmentPanel(opts.root)) {
-          refreshClassicAttachmentPreview(data.attachment);
-        } else if (opts.reload) {
-          window.location.reload();
-        } else if (opts.root && data && data.attachment && data.attachment.filename) {
-          const next = String(data.attachment.filename).replace(/\.[^.]+$/, "");
-          opts.root.setAttribute("data-filename", next);
-        }
-        return data;
-      });
-    }
-    function getFileToolsRoot(el) {
-      return el ? el.closest(
-        ".wps-mo-classic-file-tools, .wps-mo-attachment-file-tools, .wps-mo-attachment-panel, .wps-mo-classic-panel-wrap"
-      ) : null;
-    }
-    function getAttachmentIdFromRoot(root) {
-      if (!root) {
-        return 0;
-      }
-      const attr = root.getAttribute("data-attachment-id");
-      if (attr) {
-        return parseInt(attr, 10) || 0;
-      }
-      if (root._wpsMoView && root._wpsMoView.model) {
-        return parseInt(root._wpsMoView.model.get("id"), 10) || 0;
-      }
-      return 0;
-    }
-    function bindFileToolsDelegation() {
+      return data;
+    });
+    const bindDelegation = () => {
       if (!document.body || document.body._wpsMoFileToolsDelegation) {
         return;
       }
       document.body._wpsMoFileToolsDelegation = true;
-      document.body.addEventListener("click", function(e) {
-        const replaceBtn = e.target.closest(".wps-mo-replace-btn");
-        if (replaceBtn) {
-          const root = getFileToolsRoot(replaceBtn);
-          if (!root) {
-            return;
-          }
-          e.preventDefault();
-          const input = root.querySelector(".wps-mo-replace-input");
-          if (input) {
-            input.click();
-          }
+      document.body.addEventListener("click", (event) => {
+        var _a, _b, _c;
+        const button = event.target.closest(".wps-mo-replace-btn, .wps-mo-rename-btn, .wps-mo-regenerate-btn");
+        if (!button) {
           return;
         }
-        const renameBtn = e.target.closest(".wps-mo-rename-btn");
-        if (renameBtn) {
-          const root = getFileToolsRoot(renameBtn);
-          if (!root) {
-            return;
-          }
-          e.preventDefault();
-          const attachmentId = getAttachmentIdFromRoot(root);
-          if (!attachmentId) {
-            return;
-          }
-          let current = root.getAttribute("data-filename") || "";
-          if (!current && root._wpsMoView && root._wpsMoView.model) {
-            current = String(root._wpsMoView.model.get("filename") || "").replace(
-              /\.[^.]+$/,
-              ""
-            );
-          }
+        const root = rootFor(button);
+        const id = attachmentId(root);
+        if (!root || !id) {
+          return;
+        }
+        event.preventDefault();
+        if (button.matches(".wps-mo-replace-btn")) {
+          (_a = root.querySelector(".wps-mo-replace-input")) == null ? void 0 : _a.click();
+          return;
+        }
+        let payload;
+        if (button.matches(".wps-mo-rename-btn")) {
+          const current = root.dataset.filename || String(((_c = (_b = root._wpsMoView) == null ? void 0 : _b.model) == null ? void 0 : _c.get("filename")) || "").replace(/\.[^.]+$/, "");
           const name = window.prompt(i18n.renameFile || "New filename", current);
-          if (!name || !name.trim()) {
+          if (!(name == null ? void 0 : name.trim())) {
             return;
           }
-          setFileToolsDisabled(root, true);
-          performFileAction(
-            attachmentId,
-            {
-              op: "rename",
-              id: attachmentId,
-              basename: name.trim()
-            },
-            null,
-            {
-              view: root._wpsMoView || null,
-              root
-            }
-          ).catch(function(err) {
-            window.alert(apiErrorMessage(err));
-          }).then(function() {
-            setFileToolsDisabled(root, false);
-          });
-          return;
+          payload = { op: "rename", id, basename: name.trim() };
+        } else {
+          payload = { op: "regenerate", id };
         }
-        const regenBtn = e.target.closest(".wps-mo-regenerate-btn");
-        if (regenBtn) {
-          const root = getFileToolsRoot(regenBtn);
-          if (!root) {
-            return;
-          }
-          e.preventDefault();
-          const attachmentId = getAttachmentIdFromRoot(root);
-          if (!attachmentId) {
-            return;
-          }
-          setFileToolsDisabled(root, true);
-          performFileAction(
-            attachmentId,
-            {
-              op: "regenerate",
-              id: attachmentId
-            },
-            null,
-            {
-              view: root._wpsMoView || null,
-              root
-            }
-          ).catch(function(err) {
-            window.alert(apiErrorMessage(err));
-          }).then(function() {
-            setFileToolsDisabled(root, false);
-          });
-        }
+        disable(root, true);
+        perform(root, payload).catch((error) => window.alert(apiErrorMessage(error))).finally(() => disable(root, false));
       });
-      document.body.addEventListener("change", function(e) {
-        if (e.target.matches(".wps-mo-folder-select[data-classic-folder-select]")) {
-          const select = e.target;
-          const root2 = getFileToolsRoot(select);
-          const attachmentId2 = getAttachmentIdFromRoot(root2);
-          if (!attachmentId2) {
-            return;
-          }
-          const folderId = parseInt(select.value, 10) || 0;
-          const previousAttr = select.getAttribute("data-previous-folder");
-          const previous = previousAttr !== null && previousAttr !== "" ? parseInt(previousAttr, 10) || 0 : null;
-          if (previous !== null && folderId === previous) {
+      document.body.addEventListener("change", (event) => {
+        var _a;
+        const select = event.target.closest(".wps-mo-folder-select[data-classic-folder-select]");
+        if (select) {
+          const root2 = rootFor(select);
+          const id2 = attachmentId(root2);
+          const next = Number.parseInt(select.value, 10) || 0;
+          const previous = Number.parseInt(select.dataset.previousFolder, 10) || 0;
+          if (!id2 || next === previous) {
             return;
           }
           select.disabled = true;
-          assignIdsToFolder([attachmentId2], folderId, { skipGridRefresh: true }).then(function() {
-            select.setAttribute("data-previous-folder", String(folderId));
-          }).catch(function(err) {
-            if (previous !== null) {
-              select.value = String(previous);
-            }
-            window.alert(err.message || "Could not move attachment.");
-          }).then(function() {
-            select.disabled = false;
-          });
+          assign([id2], next, { skipGridRefresh: true }).then(() => select.dataset.previousFolder = String(next)).catch((error) => {
+            select.value = String(previous);
+            window.alert(error.message || "Could not move attachment.");
+          }).finally(() => select.disabled = false);
           return;
         }
-        if (!e.target.matches(".wps-mo-replace-input")) {
+        if (!event.target.matches(".wps-mo-replace-input")) {
           return;
         }
-        const root = getFileToolsRoot(e.target);
-        if (!root) {
-          return;
-        }
-        const file = e.target.files && e.target.files[0];
-        e.target.value = "";
-        if (!file) {
-          return;
-        }
-        const attachmentId = getAttachmentIdFromRoot(root);
-        if (!attachmentId) {
+        const root = rootFor(event.target);
+        const id = attachmentId(root);
+        const file = (_a = event.target.files) == null ? void 0 : _a[0];
+        event.target.value = "";
+        if (!root || !id || !file) {
           return;
         }
         const formData = new FormData();
         formData.append("op", "replace");
-        formData.append("id", String(attachmentId));
+        formData.append("id", String(id));
         formData.append("file", file);
-        setFileToolsDisabled(root, true);
-        performFileAction(attachmentId, null, formData, {
-          view: root._wpsMoView || null,
-          root
-        }).catch(function(err) {
-          window.alert(apiErrorMessage(err));
-        }).then(function() {
-          setFileToolsDisabled(root, false);
-        });
+        disable(root, true);
+        perform(root, null, formData).catch((error) => window.alert(apiErrorMessage(error))).finally(() => disable(root, false));
       });
-    }
-    function patchAttachmentDetailsViews() {
-      if (!window.wp || !wp.media || !wp.media.view || !wp.media.view.Attachment) {
-        return false;
-      }
-      const Details = wp.media.view.Attachment.Details;
+      document.querySelectorAll(".wps-mo-folder-select[data-classic-folder-select]").forEach((select) => {
+        var _a;
+        (_a = select.dataset).previousFolder || (_a.previousFolder = select.value || "0");
+        if (!select._wpsMoFocusBound) {
+          select._wpsMoFocusBound = true;
+          select.addEventListener("focus", () => select.dataset.previousFolder = select.value || "0");
+        }
+      });
+    };
+    const patchViews = () => {
+      var _a, _b, _c, _d;
+      const Details = (_d = (_c = (_b = (_a = window.wp) == null ? void 0 : _a.media) == null ? void 0 : _b.view) == null ? void 0 : _c.Attachment) == null ? void 0 : _d.Details;
       if (!Details) {
         return false;
       }
-      function extendDetails(View) {
+      const extend = (View) => {
         if (!View || View.prototype._wpsMoFolderPatched) {
           return View;
         }
-        const parentEvents = typeof View.prototype.events === "function" ? View.prototype.events() : View.prototype.events || {};
+        const events = "function" === typeof View.prototype.events ? View.prototype.events() : View.prototype.events || {};
         return View.extend({
           _wpsMoFolderPatched: true,
-          events: Object.assign({}, parentEvents, {
-            "change .wps-mo-folder-select": "wpsMoOnFolderChange"
-          }),
-          render: function() {
+          events: { ...events, "change .wps-mo-folder-select": "wpsMoOnFolderChange" },
+          render() {
             View.prototype.render.apply(this, arguments);
-            injectAttachmentPanel(this);
+            injectPanel(this);
             return this;
           },
-          wpsMoOnFolderChange: function(e) {
-            const select = e.currentTarget || e.target;
-            const folderId = parseInt(select.value, 10) || 0;
-            const attachmentId = this.model.get("id");
-            const previous = parseInt(this.model.get("wp_superpowers_folder_id"), 10) || 0;
-            const view = this;
-            if (folderId === previous) {
+          wpsMoOnFolderChange(event) {
+            const select = event.currentTarget || event.target;
+            const next = Number.parseInt(select.value, 10) || 0;
+            const previous = Number.parseInt(this.model.get("wp_superpowers_folder_id"), 10) || 0;
+            if (next === previous) {
               return;
             }
             select.disabled = true;
-            assignIdsToFolder([attachmentId], folderId, { skipGridRefresh: true }).then(function() {
-              view.model.set("wp_superpowers_folder_id", folderId);
-              const active = state.active;
-              if (!active) {
-                return;
+            assign([this.model.get("id")], next, { skipGridRefresh: true }).then(() => {
+              var _a2, _b2;
+              this.model.set("wp_superpowers_folder_id", next);
+              if (state.active) {
+                const folder = state.folders.find((item) => item.slug === state.active);
+                if (!("__uncategorized__" === state.active && 0 === next) && Number.parseInt(folder == null ? void 0 : folder.id, 10) !== next) {
+                  (_b2 = (_a2 = this.model.collection) == null ? void 0 : _a2.props) == null ? void 0 : _b2.set("wp_superpowers_mo_folder", state.active);
+                }
               }
-              const folder = state.folders.find(function(f) {
-                return f.slug === active;
-              });
-              const staysVisible = active === "__uncategorized__" && folderId === 0 || folder && parseInt(folder.id, 10) === folderId;
-              if (!staysVisible) {
-                filterGrid(active);
-              }
-            }).catch(function(err) {
+            }).catch((error) => {
               select.value = String(previous);
-              window.alert(err.message || "Could not move attachment.");
-            }).then(function() {
-              select.disabled = false;
-            });
+              window.alert(error.message || "Could not move attachment.");
+            }).finally(() => select.disabled = false);
           }
         });
-      }
+      };
       const TwoColumn = Details.TwoColumn;
-      wp.media.view.Attachment.Details = extendDetails(Details);
+      window.wp.media.view.Attachment.Details = extend(Details);
       if (TwoColumn) {
-        wp.media.view.Attachment.Details.TwoColumn = extendDetails(TwoColumn);
+        window.wp.media.view.Attachment.Details.TwoColumn = extend(TwoColumn);
       }
       return true;
-    }
-    function esc(str) {
-      const d = document.createElement("div");
-      d.textContent = str == null ? "" : String(str);
-      return d.innerHTML;
-    }
-    function isListMode() {
-      return document.body.classList.contains("mode-list") || state.mode === "list";
-    }
-    function getSelectedIds() {
-      if (isListMode()) {
-        return Array.prototype.slice.call(document.querySelectorAll('#the-list input[name="media[]"]:checked')).map(function(el) {
-          return parseInt(el.value, 10);
-        }).filter(function(id) {
-          return id > 0;
-        });
-      }
-      try {
-        if (window.wp && wp.media && wp.media.frame) {
-          const selection = wp.media.frame.state().get("selection");
-          if (selection && selection.length) {
-            return selection.map(function(model) {
-              return model.get("id");
-            });
-          }
+    };
+    bindDelegation();
+    return { patchViews };
+  }
+
+  // src/media-organizer/folders.js
+  var COLORS = ["", "#d63638", "#00a32a", "#dba617", "#9b51e0", "#d54e21", "#00a3ad", "#c9356e"];
+  var ICONS = ["category", "open-folder", "star-filled", "heart", "tag", "images-alt2", "archive", "portfolio"];
+  function createFolders({ api: api2, config: config3, esc, getSelectedIds, isListMode, state }) {
+    const i18n = config3.i18n || {};
+    const taxonomy = config3.taxonomy || "wp_superpowers_media_folder";
+    const filterKey = "wp_superpowers_mo_folder";
+    let refreshTimer = null;
+    const folderOptions = (currentId) => {
+      const selected = Number.parseInt(currentId, 10) || 0;
+      return [
+        `<option value="0"${0 === selected ? " selected" : ""}>${esc(i18n.uncategorized || "Uncategorized")}</option>`,
+        ...state.folders.map(
+          (folder) => `<option value="${folder.id}"${selected === Number.parseInt(folder.id, 10) ? " selected" : ""}>${esc(folder.name)}</option>`
+        )
+      ].join("");
+    };
+    const refreshSelects = () => {
+      document.querySelectorAll(".wps-mo-folder-select").forEach((select) => {
+        const current = Number.parseInt(select.value, 10) || 0;
+        select.innerHTML = folderOptions(current);
+        select.value = String(current);
+        if (select.hasAttribute("data-classic-folder-select")) {
+          select.dataset.previousFolder = String(current);
         }
-        const checked = document.querySelectorAll(
-          ".attachments .attachment.selected, .attachments-browser .attachment.selected"
-        );
-        const ids = [];
-        checked.forEach(function(el) {
-          const id = parseInt(el.getAttribute("data-id"), 10);
-          if (id) {
-            ids.push(id);
-          }
-        });
-        return ids;
-      } catch (e) {
-        return [];
-      }
-    }
-    function filterList(slug) {
-      const url = new URL(window.location.href);
-      url.searchParams.delete("paged");
-      url.searchParams.delete(TAX);
-      if (!slug) {
-        url.searchParams.delete(FILTER_KEY);
-      } else {
-        url.searchParams.set(FILTER_KEY, slug);
-      }
-      window.location.href = url.toString();
-    }
-    function filterGrid(slug) {
-      state.active = slug || "";
-      renderTree();
-      try {
-        if (!window.wp || !wp.media || !wp.media.frame) {
-          return;
-        }
-        const library = wp.media.frame.state().get("library");
-        if (!library) {
-          return;
-        }
-        const props = library.props;
-        props.unset(TAX);
-        props.unset(FILTER_KEY);
-        if (slug) {
-          props.set(FILTER_KEY, slug);
-        }
-      } catch (e) {
-      }
-    }
-    function selectFolder(slug) {
-      if (isListMode()) {
-        filterList(slug);
-      } else {
-        filterGrid(slug);
-      }
-    }
-    function renderFolderItem(folder) {
-      const isActive = state.active === folder.slug;
+      });
+    };
+    const closeMoveMenu = () => {
+      var _a;
+      return (_a = document.getElementById("wps-mo-move-menu")) == null ? void 0 : _a.classList.remove("is-open");
+    };
+    const renderItem = (folder) => {
       const icon = folder.icon || "category";
       const color = folder.color || "";
-      const iconStyle = color ? ' style="color:' + esc(color) + '"' : "";
-      let html = '<li class="wps-mo-item' + (isActive ? " is-active" : "") + '" data-id="' + folder.id + '" data-slug="' + esc(folder.slug) + '" data-folder-id="' + folder.id + '">';
-      html += '<div class="wps-mo-row">';
-      html += '<button type="button" class="wps-mo-folder" data-select="' + esc(folder.slug) + '">';
-      html += '<span class="wps-mo-icon dashicons dashicons-' + esc(icon) + '"' + iconStyle + "></span>";
-      html += '<span class="wps-mo-name">' + esc(folder.name) + "</span>";
-      html += '<span class="wps-mo-count">' + (folder.count || 0) + "</span>";
-      html += "</button>";
-      html += '<button type="button" class="wps-mo-menu-btn" data-menu="' + folder.id + '" title="\u22EF">\u22EF</button>';
-      html += "</div>";
-      html += '<div class="wps-mo-actions" data-actions="' + folder.id + '" hidden>';
-      html += '<button type="button" data-act="rename" data-id="' + folder.id + '" data-name="' + esc(folder.name) + '">' + esc(i18n.rename || "Rename") + "</button>";
-      html += '<button type="button" data-act="delete" data-id="' + folder.id + '">' + esc(i18n.delete || "Delete") + "</button>";
-      html += '<div class="wps-mo-style-row">';
-      html += '<span class="wps-mo-style-label">' + esc(i18n.color || "Color") + "</span>";
-      html += '<div class="wps-mo-swatches">';
-      FOLDER_COLORS.forEach(function(hex) {
-        const isSelected = (color || "") === hex;
-        html += '<button type="button" class="wps-mo-swatch' + (isSelected ? " is-selected" : "") + (hex ? "" : " is-none") + '" data-style-color="' + esc(hex) + '" data-id="' + folder.id + '" title="' + esc(hex || (i18n.defaultColor || "Default")) + '"' + (hex ? ' style="background-color:' + esc(hex) + '"' : "") + "></button>";
-      });
-      html += "</div></div>";
-      html += '<div class="wps-mo-style-row">';
-      html += '<span class="wps-mo-style-label">' + esc(i18n.icon || "Icon") + "</span>";
-      html += '<div class="wps-mo-swatches">';
-      FOLDER_ICONS.forEach(function(iconName) {
-        const isSelected = icon === iconName;
-        html += '<button type="button" class="wps-mo-icon-swatch' + (isSelected ? " is-selected" : "") + '" data-style-icon="' + esc(iconName) + '" data-id="' + folder.id + '" title="' + esc(iconName) + '"><span class="dashicons dashicons-' + esc(iconName) + '"></span></button>';
-      });
-      html += "</div></div>";
-      html += "</div>";
-      html += "</li>";
-      return html;
-    }
-    function renderTree() {
+      const swatches = COLORS.map(
+        (value) => `<button type="button" class="wps-mo-swatch${color === value ? " is-selected" : ""}${value ? "" : " is-none"}" data-style-color="${esc(value)}" data-id="${folder.id}" title="${esc(value || i18n.defaultColor || "Default")}"${value ? ` style="background-color:${esc(value)}"` : ""}></button>`
+      ).join("");
+      const icons = ICONS.map(
+        (value) => `<button type="button" class="wps-mo-icon-swatch${icon === value ? " is-selected" : ""}" data-style-icon="${esc(value)}" data-id="${folder.id}" title="${esc(value)}"><span class="dashicons dashicons-${esc(value)}"></span></button>`
+      ).join("");
+      return `<li class="wps-mo-item${state.active === folder.slug ? " is-active" : ""}" data-id="${folder.id}" data-slug="${esc(folder.slug)}" data-folder-id="${folder.id}">
+			<div class="wps-mo-row"><button type="button" class="wps-mo-folder" data-select="${esc(folder.slug)}"><span class="wps-mo-icon dashicons dashicons-${esc(icon)}"${color ? ` style="color:${esc(color)}"` : ""}></span><span class="wps-mo-name">${esc(folder.name)}</span><span class="wps-mo-count">${folder.count || 0}</span></button><button type="button" class="wps-mo-menu-btn" data-menu="${folder.id}" aria-label="${esc(i18n.folderActions || "Folder actions")}">\u22EF</button></div>
+			<div class="wps-mo-actions" data-actions="${folder.id}" hidden><button type="button" data-act="rename" data-id="${folder.id}" data-name="${esc(folder.name)}">${esc(i18n.rename || "Rename")}</button><button type="button" data-act="delete" data-id="${folder.id}">${esc(i18n.delete || "Delete")}</button><div class="wps-mo-style-row"><span class="wps-mo-style-label">${esc(i18n.color || "Color")}</span><div class="wps-mo-swatches">${swatches}</div></div><div class="wps-mo-style-row"><span class="wps-mo-style-label">${esc(i18n.icon || "Icon")}</span><div class="wps-mo-swatches">${icons}</div></div></div>
+		</li>`;
+    };
+    const render = () => {
       const root = document.getElementById("wps-mo-tree");
       if (!root) {
         return;
       }
-      const term = (state.filterTerm || "").toLowerCase().trim();
-      const folders = term ? state.folders.filter(function(folder) {
-        return String(folder.name || "").toLowerCase().indexOf(term) !== -1;
-      }) : state.folders;
-      let html = "";
-      html += '<li class="wps-mo-item' + (!state.active ? " is-active" : "") + '" data-folder-id="all">';
-      html += '<div class="wps-mo-row">';
-      html += '<button type="button" class="wps-mo-folder" data-select="">';
-      html += '<span class="wps-mo-icon dashicons dashicons-admin-media"></span>';
-      html += '<span class="wps-mo-name">' + esc(i18n.allMedia || "All media") + "</span>";
-      html += '<span class="wps-mo-count">' + state.allCount + "</span>";
-      html += "</button></div></li>";
-      html += '<li class="wps-mo-item' + (state.active === "__uncategorized__" ? " is-active" : "") + '" data-folder-id="0">';
-      html += '<div class="wps-mo-row">';
-      html += '<button type="button" class="wps-mo-folder" data-select="__uncategorized__">';
-      html += '<span class="wps-mo-icon dashicons dashicons-category"></span>';
-      html += '<span class="wps-mo-name">' + esc(i18n.uncategorized || "Uncategorized") + "</span>";
-      html += '<span class="wps-mo-count">' + state.uncategorized + "</span>";
-      html += "</button></div></li>";
-      if (!folders.length) {
-        html += '<li class="wps-mo-empty">' + esc(
-          term ? i18n.noMatch || "No folders match." : i18n.noFolders || "No folders yet."
-        ) + "</li>";
+      const term = state.filterTerm.toLowerCase().trim();
+      const folders = term ? state.folders.filter((folder) => String(folder.name || "").toLowerCase().includes(term)) : state.folders;
+      root.innerHTML = `<li class="wps-mo-item${state.active ? "" : " is-active"}" data-folder-id="all"><div class="wps-mo-row"><button type="button" class="wps-mo-folder" data-select=""><span class="wps-mo-icon dashicons dashicons-admin-media"></span><span class="wps-mo-name">${esc(i18n.allMedia || "All media")}</span><span class="wps-mo-count">${state.allCount}</span></button></div></li>
+			<li class="wps-mo-item${"__uncategorized__" === state.active ? " is-active" : ""}" data-folder-id="0"><div class="wps-mo-row"><button type="button" class="wps-mo-folder" data-select="__uncategorized__"><span class="wps-mo-icon dashicons dashicons-category"></span><span class="wps-mo-name">${esc(i18n.uncategorized || "Uncategorized")}</span><span class="wps-mo-count">${state.uncategorized}</span></button></div></li>
+			${folders.length ? folders.map(renderItem).join("") : `<li class="wps-mo-empty">${esc(term ? i18n.noMatch || "No folders match." : i18n.noFolders || "No folders yet.")}</li>`}`;
+    };
+    const applyPayload = (data) => {
+      if (!data) {
+        return;
+      }
+      state.folders = data.folders || [];
+      state.allCount = null != data.all_count ? data.all_count : state.allCount;
+      state.uncategorized = null != data.uncategorized ? data.uncategorized : state.uncategorized;
+      render();
+      closeMoveMenu();
+      refreshSelects();
+    };
+    const filterGrid = (slug) => {
+      var _a, _b, _c, _d;
+      state.active = slug || "";
+      render();
+      try {
+        const library = (_d = (_c = (_b = (_a = window.wp) == null ? void 0 : _a.media) == null ? void 0 : _b.frame) == null ? void 0 : _c.state()) == null ? void 0 : _d.get("library");
+        const props = library == null ? void 0 : library.props;
+        if (!props) {
+          return;
+        }
+        props.unset(taxonomy);
+        props.unset(filterKey);
+        if (slug) {
+          props.set(filterKey, slug);
+        }
+      } catch (error) {
+      }
+    };
+    const selectFolder = (slug) => {
+      if (isListMode()) {
+        const url = new URL(window.location.href);
+        url.searchParams.delete("paged");
+        url.searchParams.delete(taxonomy);
+        slug ? url.searchParams.set(filterKey, slug) : url.searchParams.delete(filterKey);
+        window.location.href = url.toString();
       } else {
-        folders.forEach(function(folder) {
-          html += renderFolderItem(folder);
-        });
+        filterGrid(slug);
       }
-      root.innerHTML = html;
-    }
-    function styleFolder(id, payload) {
-      const body = Object.assign({ op: "style", id }, payload);
-      api("/actions/media-folders", "POST", body).then(applyPayload).catch(function(e) {
-        window.alert(e.message);
-      });
-    }
-    function createFolder() {
-      const name = window.prompt(i18n.folderName || "Folder name");
-      if (!name || !name.trim()) {
-        return;
-      }
-      api("/actions/media-folders", "POST", {
-        op: "create",
-        name: name.trim()
-      }).then(applyPayload).catch(function(e) {
-        window.alert(e.message);
-      });
-    }
-    function renameFolder(id, current) {
-      const name = window.prompt(i18n.folderName || "Folder name", current || "");
-      if (!name || !name.trim()) {
-        return;
-      }
-      api("/actions/media-folders", "POST", {
-        op: "rename",
-        id,
-        name: name.trim()
-      }).then(applyPayload).catch(function(e) {
-        window.alert(e.message);
-      });
-    }
-    function deleteFolder(id) {
-      if (!window.confirm(i18n.confirmDelete || "Delete this folder?")) {
-        return;
-      }
-      api("/actions/media-folders", "POST", {
-        op: "delete",
-        id
-      }).then(applyPayload).catch(function(e) {
-        window.alert(e.message);
-      });
-    }
-    function assignIdsToFolder(ids, folderId, options) {
-      if (!ids || !ids.length) {
+    };
+    const assign = (ids, folderId, options = {}) => {
+      if (!(ids == null ? void 0 : ids.length)) {
         return Promise.reject(new Error(i18n.selectFiles || "Select one or more files first."));
       }
-      const opts = options || {};
-      return api("/actions/media-folders/assign", "POST", {
+      return api2("/actions/media-folders/assign", "POST", {
         ids,
-        folder_id: parseInt(folderId, 10) || 0
-      }).then(function(data) {
+        folder_id: Number.parseInt(folderId, 10) || 0
+      }).then((data) => {
         applyPayload(data);
-        if (opts.skipGridRefresh) {
-          return data;
-        }
-        if (isListMode()) {
-          window.location.reload();
-        } else {
-          filterGrid(state.active);
+        if (!options.skipGridRefresh) {
+          isListMode() ? window.location.reload() : filterGrid(state.active);
         }
         return data;
       });
-    }
-    function closeMoveMenu() {
-      const menu = document.getElementById("wps-mo-move-menu");
-      if (menu) {
-        menu.classList.remove("is-open");
-      }
-    }
-    function openMoveMenu() {
+    };
+    const mutate = (payload) => api2("/actions/media-folders", "POST", payload).then(applyPayload).catch((error) => window.alert(error.message));
+    const openMoveMenu = () => {
       const ids = getSelectedIds();
       if (!ids.length) {
         window.alert(i18n.selectFiles || "Select one or more files first.");
         return;
       }
       const menu = document.getElementById("wps-mo-move-menu");
-      if (!menu) {
-        return;
+      if (menu) {
+        menu.innerHTML = [
+          `<li><button type="button" data-move-to="0">${esc(i18n.uncategorized || "Uncategorized")}</button></li>`,
+          ...state.folders.map((folder) => `<li><button type="button" data-move-to="${folder.id}">${esc(folder.name)}</button></li>`)
+        ].join("");
+        menu.classList.add("is-open");
       }
-      let html = '<li><button type="button" data-move-to="0">' + esc(i18n.uncategorized || "Uncategorized") + "</button></li>";
-      state.folders.forEach(function(f) {
-        html += '<li><button type="button" data-move-to="' + f.id + '">' + esc(f.name) + "</button></li>";
+    };
+    const bindEvents = (sidebar) => {
+      var _a;
+      (_a = sidebar.querySelector("#wps-mo-search")) == null ? void 0 : _a.addEventListener("input", (event) => {
+        state.filterTerm = event.target.value || "";
+        render();
       });
-      menu.innerHTML = html;
-      menu.classList.add("is-open");
-    }
-    function findMediaContent() {
-      if (isListMode()) {
-        return document.querySelector("form#posts-filter");
-      }
-      return document.getElementById("wp-media-grid") || document.querySelector(".wrap .media-frame") || document.querySelector(".wrap .wp-filter");
-    }
-    function mount() {
+      sidebar.addEventListener("click", (event) => {
+        const target = event.target.closest("[data-move-to], [data-style-color], [data-style-icon], [data-select], [data-menu], [data-act], #wps-mo-add-root, #wps-mo-move-btn");
+        if (!target) {
+          return;
+        }
+        event.preventDefault();
+        if (target.dataset.moveTo) {
+          assign(getSelectedIds(), target.dataset.moveTo).catch((error) => window.alert(error.message));
+        } else if (target.hasAttribute("data-style-color")) {
+          mutate({ op: "style", id: Number.parseInt(target.dataset.id, 10), color: target.dataset.styleColor || "" });
+        } else if (target.dataset.styleIcon) {
+          mutate({ op: "style", id: Number.parseInt(target.dataset.id, 10), icon: target.dataset.styleIcon });
+        } else if ("wps-mo-add-root" === target.id) {
+          const name = window.prompt(i18n.folderName || "Folder name");
+          if (name == null ? void 0 : name.trim()) {
+            mutate({ op: "create", name: name.trim() });
+          }
+        } else if ("wps-mo-move-btn" === target.id) {
+          const menu = document.getElementById("wps-mo-move-menu");
+          (menu == null ? void 0 : menu.classList.contains("is-open")) ? closeMoveMenu() : openMoveMenu();
+        } else if (target.hasAttribute("data-select")) {
+          closeMoveMenu();
+          selectFolder(target.dataset.select);
+        } else if (target.dataset.menu) {
+          closeMoveMenu();
+          const panel = sidebar.querySelector(`[data-actions="${target.dataset.menu}"]`);
+          const open = panel == null ? void 0 : panel.hasAttribute("hidden");
+          sidebar.querySelectorAll("[data-actions]").forEach((item) => item.setAttribute("hidden", ""));
+          if (open) {
+            panel.removeAttribute("hidden");
+          }
+        } else if (target.dataset.act) {
+          const id = Number.parseInt(target.dataset.id, 10);
+          if ("rename" === target.dataset.act) {
+            const name = window.prompt(i18n.folderName || "Folder name", target.dataset.name || "");
+            if (name == null ? void 0 : name.trim()) {
+              mutate({ op: "rename", id, name: name.trim() });
+            }
+          } else if (window.confirm(i18n.confirmDelete || "Delete this folder?")) {
+            mutate({ op: "delete", id });
+          }
+        }
+      });
+      document.addEventListener("click", (event) => {
+        if (!event.target.closest("#wps-mo-sidebar")) {
+          closeMoveMenu();
+        }
+      });
+    };
+    const mount = () => {
       if (document.getElementById("wps-mo-sidebar")) {
         return true;
       }
-      const target = findMediaContent();
-      if (!target || !target.parentNode) {
+      const target = isListMode() ? document.querySelector("form#posts-filter") : document.getElementById("wp-media-grid") || document.querySelector(".wrap .media-frame") || document.querySelector(".wrap .wp-filter");
+      if (!(target == null ? void 0 : target.parentNode)) {
         return false;
       }
       document.body.classList.add("wps-mo-active");
       const sidebar = document.createElement("aside");
       sidebar.id = "wps-mo-sidebar";
       sidebar.className = "wps-mo-sidebar";
-      sidebar.innerHTML = '<div class="wps-mo-header"><strong>' + esc(i18n.folders || "Folders") + '</strong><div class="wps-mo-header-actions"><button type="button" class="button button-small" id="wps-mo-move-btn">' + esc(i18n.moveTo || "Move to") + '</button><button type="button" class="button button-small" id="wps-mo-add-root" title="' + esc(i18n.newFolder || "New folder") + '">+</button><ul id="wps-mo-move-menu" class="wps-mo-move-menu"></ul></div></div><div class="wps-mo-search-wrap"><input type="search" id="wps-mo-search" class="wps-mo-search" placeholder="' + esc(i18n.searchFolders || "Search folders\u2026") + '" autocomplete="off" /></div><ul id="wps-mo-tree" class="wps-mo-tree"></ul>';
+      sidebar.innerHTML = `<div class="wps-mo-header"><strong>${esc(i18n.folders || "Folders")}</strong><div class="wps-mo-header-actions"><button type="button" class="button button-small" id="wps-mo-move-btn">${esc(i18n.moveTo || "Move to")}</button><button type="button" class="button button-small" id="wps-mo-add-root" title="${esc(i18n.newFolder || "New folder")}">+</button><ul id="wps-mo-move-menu" class="wps-mo-move-menu"></ul></div></div><div class="wps-mo-search-wrap"><label class="screen-reader-text" for="wps-mo-search">${esc(i18n.searchFolders || "Search folders")}</label><input type="search" id="wps-mo-search" class="wps-mo-search" placeholder="${esc(i18n.searchFolders || "Search folders\u2026")}" autocomplete="off" /></div><ul id="wps-mo-tree" class="wps-mo-tree"></ul>`;
       target.parentNode.insertBefore(sidebar, target);
-      renderTree();
+      render();
       bindEvents(sidebar);
       return true;
-    }
-    function bindEvents(sidebar) {
-      const search = sidebar.querySelector("#wps-mo-search");
-      if (search) {
-        search.addEventListener("input", function() {
-          state.filterTerm = search.value || "";
-          renderTree();
+    };
+    const refreshCounts = () => {
+      window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => {
+        api2("/actions/media-folders").then(applyPayload).catch(() => {
         });
-      }
-      sidebar.addEventListener("click", function(e) {
-        const moveTarget = e.target.closest("[data-move-to]");
-        if (moveTarget) {
-          e.preventDefault();
-          const folderId = moveTarget.getAttribute("data-move-to");
-          const ids = getSelectedIds();
-          assignIdsToFolder(ids, folderId).catch(function(err) {
-            window.alert(err.message);
-          });
-          return;
-        }
-        const colorBtn = e.target.closest("[data-style-color]");
-        if (colorBtn) {
-          e.preventDefault();
-          styleFolder(parseInt(colorBtn.getAttribute("data-id"), 10), {
-            color: colorBtn.getAttribute("data-style-color") || ""
-          });
-          return;
-        }
-        const iconBtn = e.target.closest("[data-style-icon]");
-        if (iconBtn) {
-          e.preventDefault();
-          styleFolder(parseInt(iconBtn.getAttribute("data-id"), 10), {
-            icon: iconBtn.getAttribute("data-style-icon") || "category"
-          });
-          return;
-        }
-        const t = e.target.closest(
-          "[data-select], [data-menu], [data-act], #wps-mo-add-root, #wps-mo-move-btn"
-        );
-        if (!t) {
-          return;
-        }
-        if (t.id === "wps-mo-add-root") {
-          e.preventDefault();
-          closeMoveMenu();
-          createFolder();
-          return;
-        }
-        if (t.id === "wps-mo-move-btn") {
-          e.preventDefault();
-          e.stopPropagation();
-          const menu = document.getElementById("wps-mo-move-menu");
-          if (menu && menu.classList.contains("is-open")) {
-            closeMoveMenu();
-          } else {
-            openMoveMenu();
-          }
-          return;
-        }
-        if (t.hasAttribute("data-select")) {
-          e.preventDefault();
-          closeMoveMenu();
-          selectFolder(t.getAttribute("data-select"));
-          return;
-        }
-        if (t.hasAttribute("data-menu")) {
-          e.preventDefault();
-          closeMoveMenu();
-          const id = t.getAttribute("data-menu");
-          const panel = sidebar.querySelector('[data-actions="' + id + '"]');
-          if (!panel) {
-            return;
-          }
-          const wasHidden = panel.hasAttribute("hidden");
-          sidebar.querySelectorAll("[data-actions]").forEach(function(el) {
-            el.setAttribute("hidden", "");
-          });
-          if (wasHidden) {
-            panel.removeAttribute("hidden");
-          }
-          return;
-        }
-        if (t.hasAttribute("data-act")) {
-          e.preventDefault();
-          const act = t.getAttribute("data-act");
-          const id = parseInt(t.getAttribute("data-id"), 10);
-          if (act === "rename") {
-            renameFolder(id, t.getAttribute("data-name"));
-          } else if (act === "delete") {
-            deleteFolder(id);
-          }
-        }
-      });
-      document.addEventListener("click", function(e) {
-        if (!e.target.closest("#wps-mo-sidebar")) {
-          closeMoveMenu();
-        }
-      });
-      bindFolderDropTargets(sidebar);
-    }
-    function makeAttachmentsDraggable(root) {
-      if (!root) {
-        return;
-      }
-      root.querySelectorAll(".attachment").forEach(function(el) {
-        if (!el.getAttribute("draggable")) {
-          el.setAttribute("draggable", "true");
-        }
-      });
-    }
-    function bindGridDragDrop() {
+      }, 300);
+    };
+    return { applyPayload, assign, filterGrid, folderOptions, mount, refreshCounts, render };
+  }
+
+  // src/media-organizer/index.js
+  var config2 = window.wpSuperpowersMedia || null;
+  if (config2) {
+    configureApi(config2);
+    const state = {
+      folders: config2.folders || config2.tree || [],
+      allCount: config2.allCount || 0,
+      uncategorized: config2.uncategorized || 0,
+      active: config2.active || "",
+      mode: config2.mode || "grid",
+      filterTerm: ""
+    };
+    const esc = (value) => {
+      const element = document.createElement("div");
+      element.textContent = null == value ? "" : String(value);
+      return element.innerHTML;
+    };
+    const isListMode = () => document.body.classList.contains("mode-list") || "list" === state.mode;
+    const getSelectedIds = () => {
+      var _a, _b, _c, _d;
       if (isListMode()) {
-        return;
+        return Array.from(document.querySelectorAll('#the-list input[name="media[]"]:checked')).map((element) => Number.parseInt(element.value, 10)).filter((id) => id > 0);
       }
-      bindUploaderOverlayGuard();
-      const browser = document.querySelector(".attachments-browser") || document.querySelector("#wp-media-grid") || document.querySelector(".media-frame-content");
-      if (!browser || browser._wpsMoDragBound) {
-        return;
+      try {
+        const selection = (_d = (_c = (_b = (_a = window.wp) == null ? void 0 : _a.media) == null ? void 0 : _b.frame) == null ? void 0 : _c.state()) == null ? void 0 : _d.get("selection");
+        if (selection == null ? void 0 : selection.length) {
+          return selection.map((model) => model.get("id"));
+        }
+        return Array.from(document.querySelectorAll(".attachments .attachment.selected, .attachments-browser .attachment.selected")).map((element) => Number.parseInt(element.dataset.id, 10)).filter((id) => id > 0);
+      } catch (error) {
+        return [];
       }
-      browser._wpsMoDragBound = true;
-      const observeRoot = function() {
-        const attachments = browser.querySelector(".attachments");
-        if (!attachments) {
-          return false;
-        }
-        makeAttachmentsDraggable(attachments);
-        const observer = new MutationObserver(function() {
-          makeAttachmentsDraggable(attachments);
-        });
-        observer.observe(attachments, { childList: true, subtree: true });
-        return true;
-      };
-      if (!observeRoot()) {
-        let tries = 0;
-        const retry = function() {
-          if (observeRoot() || tries > 40) {
-            return;
-          }
-          tries += 1;
-          window.setTimeout(retry, 200);
-        };
-        retry();
+    };
+    const folders = createFolders({
+      api,
+      config: config2,
+      esc,
+      getSelectedIds,
+      isListMode,
+      state
+    });
+    const fileTools = initFileTools({
+      api,
+      assign: folders.assign,
+      config: config2,
+      esc,
+      folderOptions: folders.folderOptions,
+      state
+    });
+    const dragDrop = initDragDrop({
+      assign: folders.assign,
+      getSelectedIds,
+      isListMode
+    });
+    const bindLibraryLifecycle = () => {
+      var _a, _b, _c, _d, _e, _f, _g, _h, _i;
+      if (isListMode()) {
+        return false;
       }
-      browser.addEventListener("dragstart", function(e) {
-        const attachment = e.target.closest(".attachment");
-        if (!attachment || !e.dataTransfer) {
-          return;
-        }
-        const id = parseInt(attachment.getAttribute("data-id"), 10);
-        if (!id) {
-          return;
-        }
-        let ids = getSelectedIds();
-        if (ids.indexOf(id) === -1) {
-          ids = [id];
-        }
-        e.dataTransfer.setData("application/json", JSON.stringify({ ids }));
-        e.dataTransfer.setData("text/plain", String(id));
-        e.dataTransfer.effectAllowed = "move";
-        attachment.classList.add("wps-mo-dragging");
-        beginInternalDrag();
-      });
-      browser.addEventListener("dragend", function(e) {
-        const attachment = e.target.closest(".attachment");
-        if (attachment) {
-          attachment.classList.remove("wps-mo-dragging");
-        }
-        document.querySelectorAll(".wps-mo-item.is-drop-target").forEach(function(el) {
-          el.classList.remove("is-drop-target");
-        });
-        endInternalDrag();
-      });
-    }
-    function makeListRowsDraggable(root) {
-      if (!root) {
-        return;
+      const library = (_e = (_d = (_c = (_b = (_a = window.wp) == null ? void 0 : _a.media) == null ? void 0 : _b.frame) == null ? void 0 : _c.state) == null ? void 0 : _d.call(_c)) == null ? void 0 : _e.get("library");
+      if (!library || library._wpsMoLifecycleBound) {
+        return !!library;
       }
-      root.querySelectorAll("tr").forEach(function(el) {
-        if (el.getAttribute("draggable")) {
-          return;
-        }
-        const checkbox = el.querySelector('input[name="media[]"]');
-        if (!checkbox) {
-          return;
-        }
-        el.setAttribute("draggable", "true");
-      });
-    }
-    function bindListDragDrop() {
-      if (!isListMode()) {
-        return;
-      }
-      bindUploaderOverlayGuard();
-      const list = document.getElementById("the-list");
-      if (!list || list._wpsMoDragBound) {
-        return;
-      }
-      list._wpsMoDragBound = true;
-      makeListRowsDraggable(list);
-      const observer = new MutationObserver(function() {
-        makeListRowsDraggable(list);
-      });
-      observer.observe(list, { childList: true, subtree: true });
-      list.addEventListener("dragstart", function(e) {
-        const row = e.target.closest("tr");
-        if (!row || !e.dataTransfer) {
-          return;
-        }
-        const checkbox = row.querySelector('input[name="media[]"]');
-        if (!checkbox) {
-          return;
-        }
-        const id = parseInt(checkbox.value, 10);
-        if (!id) {
-          return;
-        }
-        let ids = getSelectedIds();
-        if (ids.indexOf(id) === -1) {
-          ids = [id];
-        }
-        e.dataTransfer.setData("application/json", JSON.stringify({ ids }));
-        e.dataTransfer.setData("text/plain", String(id));
-        e.dataTransfer.effectAllowed = "move";
-        row.classList.add("wps-mo-dragging");
-        beginInternalDrag();
-      });
-      list.addEventListener("dragend", function(e) {
-        const row = e.target.closest("tr");
-        if (row) {
-          row.classList.remove("wps-mo-dragging");
-        }
-        document.querySelectorAll(".wps-mo-item.is-drop-target").forEach(function(el) {
-          el.classList.remove("is-drop-target");
-        });
-        endInternalDrag();
-      });
-    }
-    function bindFolderDropTargets(sidebar) {
-      const tree = sidebar.querySelector("#wps-mo-tree");
-      if (!tree) {
-        return;
-      }
-      tree.addEventListener("dragover", function(e) {
-        const item = e.target.closest(".wps-mo-item[data-folder-id]");
-        if (!item) {
-          return;
-        }
-        const folderId = item.getAttribute("data-folder-id");
-        if (!folderId || folderId === "all") {
-          return;
-        }
-        e.preventDefault();
-        e.dataTransfer.dropEffect = "move";
-        tree.querySelectorAll(".wps-mo-item.is-drop-target").forEach(function(el) {
-          if (el !== item) {
-            el.classList.remove("is-drop-target");
-          }
-        });
-        item.classList.add("is-drop-target");
-      });
-      tree.addEventListener("dragleave", function(e) {
-        const item = e.target.closest(".wps-mo-item");
-        if (!item) {
-          return;
-        }
-        if (!item.contains(e.relatedTarget)) {
-          item.classList.remove("is-drop-target");
+      library._wpsMoLifecycleBound = true;
+      const queue = (_g = (_f = window.wp) == null ? void 0 : _f.Uploader) == null ? void 0 : _g.queue;
+      (_h = queue == null ? void 0 : queue.on) == null ? void 0 : _h.call(queue, "add", () => {
+        if (state.active) {
+          folders.filterGrid("");
         }
       });
-      tree.addEventListener("drop", function(e) {
-        const item = e.target.closest(".wps-mo-item[data-folder-id]");
-        if (!item) {
-          return;
-        }
-        e.preventDefault();
-        item.classList.remove("is-drop-target");
-        const folderId = item.getAttribute("data-folder-id");
-        if (!folderId || folderId === "all") {
-          return;
-        }
-        let ids = [];
-        try {
-          const raw = e.dataTransfer.getData("application/json");
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && Array.isArray(parsed.ids)) {
-              ids = parsed.ids.map(function(v) {
-                return parseInt(v, 10);
-              }).filter(function(v) {
-                return v > 0;
-              });
-            }
-          }
-        } catch (err) {
-          ids = [];
-        }
-        if (!ids.length) {
-          const single = parseInt(e.dataTransfer.getData("text/plain"), 10);
-          if (single) {
-            ids = [single];
-          }
-        }
-        if (!ids.length) {
-          return;
-        }
-        assignIdsToFolder(ids, folderId).catch(function(err) {
-          window.alert(err.message);
-        });
-      });
-    }
-    function patchGridLibrary() {
+      (_i = queue == null ? void 0 : queue.on) == null ? void 0 : _i.call(queue, "reset", folders.refreshCounts);
+      library.on("remove", folders.refreshCounts);
+      return true;
+    };
+    const patchGrid = () => {
       let detailTries = 0;
-      const patchDetails = function() {
-        if (patchAttachmentDetailsViews()) {
+      const patchDetails = () => {
+        if (fileTools.patchViews() || ++detailTries >= 40) {
           return;
         }
-        detailTries += 1;
-        if (detailTries < 40) {
-          window.setTimeout(patchDetails, 100);
-        }
+        window.setTimeout(patchDetails, 100);
       };
       patchDetails();
-      const tryLibrary = function(attempts) {
-        if (attempts <= 0) {
-          return;
-        }
-        const ready = wp.media && wp.media.frame && wp.media.frame.state && wp.media.frame.state().get("library");
-        if (ready) {
-          bindLibraryLifecycleHooks();
-          bindGridDragDrop();
-          patchMediaUploaderShow();
-          if (cfg.active && !isListMode()) {
-            filterGrid(cfg.active);
+      let tries = 25;
+      const waitForLibrary = () => {
+        var _a, _b, _c, _d, _e;
+        if ((_e = (_d = (_c = (_b = (_a = window.wp) == null ? void 0 : _a.media) == null ? void 0 : _b.frame) == null ? void 0 : _c.state) == null ? void 0 : _d.call(_c)) == null ? void 0 : _e.get("library")) {
+          bindLibraryLifecycle();
+          dragDrop.bind(document.getElementById("wps-mo-sidebar"));
+          dragDrop.patchUploader();
+          if (config2.active) {
+            folders.filterGrid(config2.active);
           }
           return;
         }
-        window.setTimeout(function() {
-          tryLibrary(attempts - 1);
-        }, 200);
+        if (--tries > 0) {
+          window.setTimeout(waitForLibrary, 200);
+        }
       };
-      tryLibrary(25);
-    }
-    function init() {
-      bindFileToolsDelegation();
-      initClassicFolderSelects();
-      if (cfg.context === "attachment-edit") {
+      waitForLibrary();
+    };
+    const init = () => {
+      if ("attachment-edit" === config2.context) {
         return;
       }
       let tries = 0;
-      const attempt = function() {
-        if (mount()) {
+      const attempt = () => {
+        if (folders.mount()) {
+          const sidebar = document.getElementById("wps-mo-sidebar");
           if (isListMode()) {
-            bindListDragDrop();
+            dragDrop.bind(sidebar);
           } else {
-            patchGridLibrary();
+            patchGrid();
           }
           return;
         }
-        tries += 1;
-        if (tries < 40) {
+        if (++tries < 40) {
           window.setTimeout(attempt, 100);
         }
       };
       attempt();
-    }
-    if (document.readyState === "loading") {
+    };
+    if ("loading" === document.readyState) {
       document.addEventListener("DOMContentLoaded", init);
     } else {
       init();
     }
-  })();
+  }
 })();
 //# sourceMappingURL=media-organizer.js.map

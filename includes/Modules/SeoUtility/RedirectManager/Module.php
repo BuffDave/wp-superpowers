@@ -8,8 +8,11 @@
 namespace WP_Superpowers\Modules\SeoUtility\RedirectManager;
 
 use WP_Superpowers\Core\AbstractModule;
+use WP_Superpowers\Core\OptionsStore;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Handle 301/302 redirects from a simple table.
@@ -64,8 +67,8 @@ class Module extends AbstractModule {
 			return;
 		}
 
-		$redirects = get_option( 'wp_superpowers_redirects', array() );
-		if ( ! is_array( $redirects ) || empty( $redirects ) ) {
+		$redirects = OptionsStore::get_array( OptionsStore::REDIRECTS );
+		if ( empty( $redirects ) ) {
 			return;
 		}
 

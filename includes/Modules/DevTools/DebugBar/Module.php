@@ -9,7 +9,9 @@ namespace WP_Superpowers\Modules\DevTools\DebugBar;
 
 use WP_Superpowers\Core\AbstractModule;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Shows performance stats in the WordPress admin bar.

@@ -9,7 +9,9 @@ namespace WP_Superpowers\Modules\SeoUtility\MaintenanceMode;
 
 use WP_Superpowers\Core\AbstractModule;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Show a coming-soon / maintenance page to visitors.

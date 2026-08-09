@@ -8,8 +8,11 @@
 namespace WP_Superpowers\Modules\ContentEditor\CustomFieldsBuilder;
 
 use WP_Superpowers\Core\AbstractModule;
+use WP_Superpowers\Core\OptionsStore;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * No-code custom meta field groups.
@@ -18,7 +21,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Module extends AbstractModule {
 
-	const OPTION = 'wp_superpowers_field_groups';
+	const OPTION = OptionsStore::FIELD_GROUPS;
 
 	/**
 	 * {@inheritdoc}
@@ -63,8 +66,17 @@ class Module extends AbstractModule {
 	 * @since 1.0.0
 	 */
 	public static function get_groups(): array {
-		$groups = get_option( self::OPTION, array() );
-		return is_array( $groups ) ? $groups : array();
+		return OptionsStore::get_array( self::OPTION );
+	}
+
+	/**
+	 * Build the namespaced post-meta key for a configured field.
+	 *
+	 * @param string $key Configured field key.
+	 * @return string
+	 */
+	private static function meta_key( string $key ): string {
+		return 'wp_superpowers_' . sanitize_key( $key );
 	}
 
 	/**
@@ -113,7 +125,7 @@ class Module extends AbstractModule {
 			}
 			$label = sanitize_text_field( $field['label'] ?? $key );
 			$type  = sanitize_key( $field['type'] ?? 'text' );
-			$value = get_post_meta( $post->ID, $key, true );
+			$value = get_post_meta( $post->ID, self::meta_key( $key ), true );
 			$name  = 'wp_superpowers_cf[' . esc_attr( $key ) . ']';
 
 			echo '<tr><th><label for="' . esc_attr( $key ) . '">' . esc_html( $label ) . '</label></th><td>';
@@ -201,7 +213,7 @@ class Module extends AbstractModule {
 			} else {
 				$value = sanitize_text_field( (string) $value );
 			}
-			update_post_meta( $post_id, $key, $value );
+			update_post_meta( $post_id, self::meta_key( $key ), $value );
 		}
 	}
 }

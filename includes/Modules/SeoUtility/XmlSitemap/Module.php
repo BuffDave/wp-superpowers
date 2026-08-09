@@ -9,7 +9,9 @@ namespace WP_Superpowers\Modules\SeoUtility\XmlSitemap;
 
 use WP_Superpowers\Core\AbstractModule;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Generate a simple XML sitemap.

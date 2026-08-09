@@ -9,7 +9,9 @@ namespace WP_Superpowers\Modules\Security\DisableXmlRpc;
 
 use WP_Superpowers\Core\AbstractModule;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Completely disable XML-RPC.

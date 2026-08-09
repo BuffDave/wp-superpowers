@@ -24,13 +24,6 @@ export function resetModuleSettings( id ) {
 	} );
 }
 
-export function resetAllSettings() {
-	return apiFetch( {
-		path: `${ ROOT }/actions/reset-settings`,
-		method: 'POST',
-	} );
-}
-
 export function runDatabaseCleanup() {
 	return apiFetch( {
 		path: `${ ROOT }/actions/database-cleanup`,
@@ -102,18 +95,6 @@ export function saveMenuEditor( config ) {
 		path: `${ ROOT }/actions/menu-editor`,
 		method: 'POST',
 		data: { config },
-	} );
-}
-
-export function fetchMediaFolders() {
-	return apiFetch( { path: `${ ROOT }/actions/media-folders` } );
-}
-
-export function saveMediaFolders( data ) {
-	return apiFetch( {
-		path: `${ ROOT }/actions/media-folders`,
-		method: 'POST',
-		data,
 	} );
 }
 

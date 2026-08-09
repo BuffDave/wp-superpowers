@@ -9,7 +9,9 @@ namespace WP_Superpowers\Modules\ContentEditor\DuplicatePost;
 
 use WP_Superpowers\Core\AbstractModule;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Clone posts/pages into drafts.

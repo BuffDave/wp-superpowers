@@ -8,8 +8,11 @@
 namespace WP_Superpowers\Modules\DevTools\CodeSnippets;
 
 use WP_Superpowers\Core\AbstractModule;
+use WP_Superpowers\Core\OptionsStore;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Run small PHP/CSS/JS snippets without a child theme.
@@ -65,10 +68,7 @@ class Module extends AbstractModule {
 	 * @since 1.0.0
 	 */
 	private function active_snippets( string $type ): array {
-		$snippets = get_option( 'wp_superpowers_snippets', array() );
-		if ( ! is_array( $snippets ) ) {
-			return array();
-		}
+		$snippets = OptionsStore::get_array( OptionsStore::SNIPPETS );
 
 		$is_admin = is_admin();
 		$out      = array();

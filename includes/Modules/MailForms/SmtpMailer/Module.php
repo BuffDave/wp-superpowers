@@ -9,7 +9,9 @@ namespace WP_Superpowers\Modules\MailForms\SmtpMailer;
 
 use WP_Superpowers\Core\AbstractModule;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Configure PHPMailer with SMTP credentials.
@@ -97,7 +99,7 @@ class Module extends AbstractModule {
 		add_action( 'phpmailer_init', array( $this, 'configure' ) );
 		$from_email = (string) $this->get_setting( 'from_email', '' );
 		$from_name  = (string) $this->get_setting( 'from_name', '' );
-		if ( $from_email ) {
+		if ( is_email( $from_email ) ) {
 			add_filter(
 				'wp_mail_from',
 				static function () use ( $from_email ) {

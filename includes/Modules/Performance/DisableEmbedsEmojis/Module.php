@@ -9,7 +9,9 @@ namespace WP_Superpowers\Modules\Performance\DisableEmbedsEmojis;
 
 use WP_Superpowers\Core\AbstractModule;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Strip emoji and oEmbed scripts/styles from the front end.

@@ -8,8 +8,11 @@
 namespace WP_Superpowers\Modules\AdminUX\MenuEditor;
 
 use WP_Superpowers\Core\AbstractModule;
+use WP_Superpowers\Core\OptionsStore;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Hide admin menu items per role.
@@ -75,7 +78,9 @@ class Module extends AbstractModule {
 				'title' => wp_strip_all_tags( $item[0] ?? '' ),
 			);
 		}
-		update_option( 'wp_superpowers_menu_items', $items, false );
+		if ( OptionsStore::get_array( OptionsStore::MENU_ITEMS ) !== $items ) {
+			OptionsStore::set_array( OptionsStore::MENU_ITEMS, $items );
+		}
 	}
 
 	/**
@@ -90,7 +95,7 @@ class Module extends AbstractModule {
 			return;
 		}
 
-		$config = get_option( 'wp_superpowers_menu_editor', array() );
+		$config = OptionsStore::get_array( OptionsStore::MENU_EDITOR );
 		// Skip for admins unless they intentionally configured the administrator role.
 		if ( in_array( 'administrator', (array) $user->roles, true ) && current_user_can( 'manage_options' ) ) {
 			if ( empty( $config['administrator'] ) ) {

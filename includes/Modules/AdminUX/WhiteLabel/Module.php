@@ -9,7 +9,9 @@ namespace WP_Superpowers\Modules\AdminUX\WhiteLabel;
 
 use WP_Superpowers\Core\AbstractModule;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * White-label admin footer and howdy text.

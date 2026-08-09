@@ -9,7 +9,9 @@ namespace WP_Superpowers\Admin;
 
 use WP_Superpowers\Core\ModuleManager;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Registers the top-level admin menu and enqueues the React app.

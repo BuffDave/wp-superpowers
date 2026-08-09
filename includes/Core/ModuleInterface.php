@@ -7,7 +7,9 @@
 
 namespace WP_Superpowers\Core;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Contract every superpower module must implement.
@@ -41,7 +43,8 @@ interface ModuleInterface {
 	public function description(): string;
 
 	/**
-	 * Category slug (dev-tools, admin-ux, performance, security, content-editor, seo-utility).
+	 * Category slug (dev-tools, admin-ux, media-library, performance, security,
+	 * content-editor, mail-forms, seo-utility).
 	 *
 	 * @return string
 	 * @since 1.0.0

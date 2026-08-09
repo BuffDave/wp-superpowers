@@ -1,33 +1,105 @@
-# WP Superpowers – Cursor Rules
+# WP Superpowers
 
-Drop the `.cursor/` folder into the root of your **WP Superpowers** plugin project (or merge it if you already have one). Cursor picks these up automatically — no restart needed.
+WP Superpowers is a modular WordPress toolkit that combines developer tools,
+admin customization, media management, performance controls, security
+hardening, and content utilities in one plugin. Enable only the modules a site
+needs and manage them from a searchable React-powered dashboard.
 
-These rules are pre-filled with the naming convention for this plugin:
+[Download the latest release](https://github.com/BuffDave/wp-superpowers/releases/latest)
 
-| Element                             | Value                                                                 |
-| ----------------------------------- | --------------------------------------------------------------------- |
-| Plugin slug / text domain           | `wp-superpowers`                                                      |
-| Function/hook/option prefix         | `wp_superpowers_`                                                     |
-| Class prefix                        | `WP_Superpowers_`                                                     |
-| Namespace (if using Composer/PSR-4) | `WP_Superpowers\`                                                     |
-| Constants                           | `WP_SUPERPOWERS_VERSION`, `WP_SUPERPOWERS_PATH`, `WP_SUPERPOWERS_URL` |
-| REST namespace                      | `wp-superpowers/v1`                                                   |
-| Main plugin file                    | `wp-superpowers.php`                                                  |
+## Features
 
-## What's included
+- **Developer tools:** Debug Bar, Error Log Viewer, REST API Inspector, and Code
+  Snippets.
+- **Admin and client experience:** Menu Editor, Login Branding, Clean Dashboard,
+  and White Label controls.
+- **Media library:** folders, missing alt-text checks, unused-media cleanup, and
+  replace-in-place workflows.
+- **Performance:** Heartbeat Control, disabled embeds and emojis, database
+  cleanup, and image lazy loading.
+- **Security:** XML-RPC controls, login limiting, hardening toggles, custom login
+  URLs, two-factor authentication, and role editing.
+- **Content and editor tools:** quick custom post types, a meta inspector,
+  custom fields, and post duplication.
+- **Mail and forms:** SMTP delivery and a contact form builder.
+- **SEO and utilities:** redirect management, 404 monitoring, maintenance mode,
+  XML sitemaps, and content/settings export.
 
-- `00-wordpress-core.mdc` — always-on baseline (prefixing, ABSPATH check, sanitize/escape, WPCS basics). Loads on every request.
-- `php-coding-standards.mdc` — WPCS style rules. Auto-attaches to `*.php` files.
-- `plugin-architecture.mdc` — file layout, plugin headers, hooks, activation/deactivation/uninstall. Auto-attaches to `*.php` files.
-- `security.mdc` — nonce, capability, sanitization, and SQL checklist. Auto-attaches to `*.php` files.
-- `assets-and-i18n.mdc` — script/style enqueuing and translation conventions. Auto-attaches to `*.php` and `*.js` files.
+Disabled modules do not register their runtime hooks, so each site can keep its
+active feature set focused.
 
-## Customizing
+## Requirements
 
-- If you ever rename the plugin, find-and-replace `wp_superpowers` / `WP_Superpowers` / `wp-superpowers` throughout.
-- Edit the `globs` in each file's frontmatter if you want a rule to scope more/less broadly.
-- Set `alwaysApply: true` on any file you want loaded into every single request (keep those short — everything in an always-apply rule eats into your context budget on every message).
+- WordPress 6.0 or later
+- PHP 7.4 or later
 
-## Adding more rules
+The release archive includes compiled admin assets. Node.js and Composer are
+needed only for development.
 
-Create additional `.mdc` files under `.cursor/rules/` for things specific to your plugin, e.g. `woocommerce.mdc` if you're extending WooCommerce, or `gutenberg-blocks.mdc` if you're building custom blocks.
+## Installation
+
+### From a release
+
+1. [Download the latest release](https://github.com/BuffDave/wp-superpowers/releases/latest).
+2. In WordPress, go to **Plugins > Add New Plugin > Upload Plugin**.
+3. Upload the release ZIP, install it, and activate **WP Superpowers**.
+4. Open **Superpowers** in the WordPress admin menu and enable the modules you
+   need.
+
+### From source
+
+1. Clone the repository into `wp-content/plugins/wp-superpowers`.
+2. Install the development dependencies and build the admin assets as described
+   below.
+3. Activate **WP Superpowers** from the WordPress Plugins screen.
+
+## Development setup
+
+The project uses Composer for PHP tooling and npm for the React/Sass build.
+Node.js 24 is used in CI.
+
+```bash
+composer install
+npm ci
+npm run build
+```
+
+Use `npm start` to rebuild front-end assets while files change. Run the PHP
+coding standards checks with:
+
+```bash
+composer phpcs
+```
+
+## Architecture
+
+- `wp-superpowers.php` — plugin bootstrap, constants, and autoload fallback.
+- `includes/Core/` — plugin lifecycle, settings, and module registration.
+- `includes/Admin/` — the admin page and REST API controllers used by the
+  dashboard.
+- `includes/Modules/` — self-contained modules grouped by feature category.
+- `src/` — React and Sass source for the admin and media experiences.
+- `build/` — compiled assets shipped with releases.
+- `languages/` — translation files and placeholders.
+- `bin/` — build scripts.
+
+Modules implement the shared module contract and are registered by the module
+manager. Enabled modules boot their own WordPress hooks; the REST layer exposes
+module state and settings to the admin dashboard.
+
+## Contributing
+
+Issues and pull requests are welcome. Before opening a pull request:
+
+1. Create a focused branch from the default branch.
+2. Follow the WordPress Coding Standards and the project's naming conventions.
+3. Run `composer phpcs` and `npm run build`.
+4. Describe the behavior change and how it was tested.
+
+Please avoid committing generated dependency directories such as `vendor/` and
+`node_modules/`.
+
+## License
+
+WP Superpowers is licensed under the
+[GNU General Public License v2.0 or later](https://www.gnu.org/licenses/gpl-2.0.html).

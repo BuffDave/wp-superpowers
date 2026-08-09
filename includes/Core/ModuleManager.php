@@ -38,7 +38,9 @@ use WP_Superpowers\Modules\SeoUtility\NotFoundMonitor\Module as NotFoundMonitor;
 use WP_Superpowers\Modules\SeoUtility\RedirectManager\Module as RedirectManager;
 use WP_Superpowers\Modules\SeoUtility\XmlSitemap\Module as XmlSitemap;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Registers and boots enabled modules.

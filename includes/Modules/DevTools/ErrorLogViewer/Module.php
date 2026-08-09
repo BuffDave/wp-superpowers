@@ -9,7 +9,9 @@ namespace WP_Superpowers\Modules\DevTools\ErrorLogViewer;
 
 use WP_Superpowers\Core\AbstractModule;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Exposes the PHP error log via the dashboard REST action.

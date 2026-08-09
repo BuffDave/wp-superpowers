@@ -7,7 +7,9 @@
 
 namespace WP_Superpowers\Core;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Shared helpers for modules.

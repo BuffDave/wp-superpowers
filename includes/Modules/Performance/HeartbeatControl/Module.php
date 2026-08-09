@@ -9,7 +9,9 @@ namespace WP_Superpowers\Modules\Performance\HeartbeatControl;
 
 use WP_Superpowers\Core\AbstractModule;
 
-defined( 'ABSPATH' ) || exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Throttle or disable the WordPress Heartbeat API.

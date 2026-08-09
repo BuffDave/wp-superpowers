@@ -4,3 +4,7 @@
  *
  * @package WP_Superpowers
  */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
