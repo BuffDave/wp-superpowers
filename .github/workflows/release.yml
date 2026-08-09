@@ -3,6 +3,13 @@ name: Release
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag to release
+        required: true
+        default: v1.1.0
+        type: string
 
 jobs:
   release:
@@ -11,6 +18,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
 
       - uses: actions/setup-node@v5
         with:
@@ -21,10 +30,24 @@ jobs:
       - run: npm run build
 
       - name: Build plugin zip
-        uses: 10up/action-wordpress-plugin-build-zip@stable
+        shell: bash
+        run: |
+          stage_dir="${RUNNER_TEMP}/wp-superpowers"
+          archive="${GITHUB_WORKSPACE}/wp-superpowers.zip"
+
+          rm -rf "${stage_dir}"
+          rm -f "${archive}"
+          mkdir -p "${stage_dir}"
+
+          rsync -a --exclude-from=.distignore ./ "${stage_dir}/"
+          (
+            cd "${RUNNER_TEMP}"
+            zip -qr "${archive}" wp-superpowers
+          )
 
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: '*.zip'
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          files: wp-superpowers.zip
           generate_release_notes: true
