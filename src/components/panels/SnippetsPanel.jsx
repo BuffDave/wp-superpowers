@@ -5,6 +5,7 @@ import useBusyAction from '../../hooks/useBusyAction';
 import useEditableList from '../../hooks/useEditableList';
 import useNotice from '../../hooks/useNotice';
 import NoticeBanner from '../NoticeBanner';
+import StickyFooter from '../StickyFooter';
 
 export default function SnippetsPanel() {
 	const { items: snippets, setItems, updateItem, removeItem, loading, error } =
@@ -37,10 +38,10 @@ export default function SnippetsPanel() {
 				<TextareaControl label={ __( 'Code', 'wp-superpowers' ) } value={ snippet.code || '' } onChange={ ( value ) => updateItem( index, 'code', value ) } rows={ 6 } __nextHasNoMarginBottom />
 				<Button isDestructive variant="tertiary" onClick={ () => removeItem( index ) }>{ __( 'Remove snippet', 'wp-superpowers' ) }</Button>
 			</div> ) }
-			<div className="wps-actions">
+			<StickyFooter className="wps-actions wps-panel__footer">
 				<Button variant="secondary" onClick={ add }>{ __( 'Add snippet', 'wp-superpowers' ) }</Button>
 				<Button variant="primary" onClick={ save } isBusy={ busy } disabled={ busy }>{ __( 'Save snippets', 'wp-superpowers' ) }</Button>
-			</div>
+			</StickyFooter>
 			<NoticeBanner notice={ notice } onRemove={ dismissNotice } />
 		</div>
 	);

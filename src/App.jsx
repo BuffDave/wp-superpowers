@@ -7,13 +7,15 @@ import { __, sprintf } from '@wordpress/i18n';
 import { fetchModules } from './api/modules';
 import CategorySidebar from './components/CategorySidebar';
 import ModuleCard from './components/ModuleCard';
+import { getViewState, setViewState } from './utils/viewState';
 
 const config = window.wpSuperpowers || {};
 
 export default function App() {
+	const initialView = useMemo( () => getViewState(), [] );
 	const [ modules, setModules ] = useState( [] );
 	const [ categories, setCategories ] = useState( config.categories || {} );
-	const [ active, setActive ] = useState( 'all' );
+	const [ active, setActive ] = useState( initialView.active );
 	const [ search, setSearch ] = useState( '' );
 	const [ loading, setLoading ] = useState( true );
 	const [ error, setError ] = useState( null );
@@ -36,6 +38,11 @@ export default function App() {
 		setModules( ( prev ) =>
 			prev.map( ( m ) => ( m.id === updated.id ? { ...m, ...updated } : m ) )
 		);
+	};
+
+	const changeCategory = ( next ) => {
+		setActive( next );
+		setViewState( { active: next } );
 	};
 
 	const { counts, enabledCounts } = useMemo( () => {
@@ -156,7 +163,7 @@ export default function App() {
 							active={ active }
 							counts={ counts }
 							enabledCounts={ enabledCounts }
-							onChange={ setActive }
+							onChange={ changeCategory }
 						/>
 					</aside>
 
@@ -199,6 +206,7 @@ export default function App() {
 											<ModuleCard
 												key={ module.id }
 												module={ module }
+												initialOpen={ module.id === initialView.openModuleId }
 												onUpdated={ onUpdated }
 											/>
 										) ) }

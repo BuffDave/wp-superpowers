@@ -115,11 +115,12 @@ class AdminPage {
 				'wp-superpowers-admin',
 				'wpSuperpowers',
 				array(
-					'restUrl'    => esc_url_raw( rest_url( 'wp-superpowers/v1' ) ),
-					'nonce'      => wp_create_nonce( 'wp_rest' ),
-					'version'    => WP_SUPERPOWERS_VERSION,
-					'motto'      => __( "You don't need another plugin. You just have to pick the right one.", 'wp-superpowers' ),
-					'categories' => ModuleManager::categories(),
+					'restUrl'                 => esc_url_raw( rest_url( 'wp-superpowers/v1' ) ),
+					'nonce'                   => wp_create_nonce( 'wp_rest' ),
+					'version'                 => WP_SUPERPOWERS_VERSION,
+					'motto'                   => __( "You don't need another plugin. You just have to pick the right one.", 'wp-superpowers' ),
+					'categories'              => ModuleManager::categories(),
+					'imageOptimizerWorkerUrl' => esc_url_raw( WP_SUPERPOWERS_URL . 'build/image-optimizer-worker.js' ),
 				)
 			);
 		}

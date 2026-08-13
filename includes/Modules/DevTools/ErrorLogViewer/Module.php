@@ -38,7 +38,7 @@ class Module extends AbstractModule {
 	 * {@inheritdoc}
 	 */
 	public function description(): string {
-		return __( 'Browse the PHP error log from the Superpowers dashboard — no SSH required.', 'wp-superpowers' );
+		return __( 'Browse the PHP error log from the Superpowers dashboard. No SSH required.', 'wp-superpowers' );
 	}
 
 	/**

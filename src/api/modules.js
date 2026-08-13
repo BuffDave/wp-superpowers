@@ -4,6 +4,11 @@
 import apiFetch from '@wordpress/api-fetch';
 
 const ROOT = 'wp-superpowers/v1';
+const config = window.wpSuperpowers || {};
+
+if ( config.nonce && apiFetch.createNonceMiddleware ) {
+	apiFetch.use( apiFetch.createNonceMiddleware( config.nonce ) );
+}
 
 export function fetchModules() {
 	return apiFetch( { path: `${ ROOT }/modules` } );
@@ -185,5 +190,41 @@ export function importBackup( payload ) {
 		path: `${ ROOT }/actions/backup-export`,
 		method: 'POST',
 		data: { payload },
+	} );
+}
+
+export function fetchImageOptimizerLibrary( {
+	operation = '',
+	page = 1,
+	search = '',
+} = {} ) {
+	const query = new URLSearchParams( {
+		operation,
+		page: String( page ),
+		per_page: '12',
+		search,
+	} );
+	return apiFetch( {
+		path: `${ ROOT }/actions/image-optimizer/library?${ query.toString() }`,
+	} );
+}
+
+export function commitOptimizedImage( {
+	attachmentId,
+	blob,
+	filename,
+	mode,
+	operation,
+} ) {
+	const body = new FormData();
+	body.append( 'id', String( attachmentId ) );
+	body.append( 'mode', mode );
+	body.append( 'operation', operation );
+	body.append( 'file', blob, filename );
+
+	return apiFetch( {
+		path: `${ ROOT }/actions/image-optimizer/commit`,
+		method: 'POST',
+		body,
 	} );
 }

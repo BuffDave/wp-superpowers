@@ -5,6 +5,7 @@ import useAsyncResource from '../../hooks/useAsyncResource';
 import useBusyAction from '../../hooks/useBusyAction';
 import useNotice from '../../hooks/useNotice';
 import NoticeBanner from '../NoticeBanner';
+import StickyFooter from '../StickyFooter';
 
 export default function RedirectsPanel() {
 	const { data, error, loading, setData } = useAsyncResource( fetchRedirects, [] );
@@ -38,10 +39,10 @@ export default function RedirectsPanel() {
 				<SelectControl label={ __( 'Status', 'wp-superpowers' ) } value={ String( row.status || 301 ) } options={ [ 301, 302, 307, 308 ].map( ( status ) => ( { label: String( status ), value: String( status ) } ) ) } onChange={ ( value ) => updateRow( index, 'status', Number.parseInt( value, 10 ) ) } __nextHasNoMarginBottom />
 				<Button isDestructive variant="tertiary" onClick={ () => setRows( rows.filter( ( _, rowIndex ) => rowIndex !== index ) ) }>{ __( 'Remove', 'wp-superpowers' ) }</Button>
 			</div> ) }
-			<div className="wps-actions">
+			<StickyFooter className="wps-actions wps-panel__footer">
 				<Button variant="secondary" onClick={ () => setRows( [ ...rows, { from: '', to: '', status: 301 } ] ) }>{ __( 'Add redirect', 'wp-superpowers' ) }</Button>
 				<Button variant="primary" onClick={ save } isBusy={ busy } disabled={ busy }>{ __( 'Save redirects', 'wp-superpowers' ) }</Button>
-			</div>
+			</StickyFooter>
 			<NoticeBanner notice={ notice } onRemove={ dismissNotice } />
 		</div>
 	);

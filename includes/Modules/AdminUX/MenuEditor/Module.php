@@ -39,7 +39,7 @@ class Module extends AbstractModule {
 	 * {@inheritdoc}
 	 */
 	public function description(): string {
-		return __( 'Hide admin menu items per user role — perfect for client-facing sites.', 'wp-superpowers' );
+		return __( 'Hide admin menu items per user role. Perfect for client-facing sites.', 'wp-superpowers' );
 	}
 
 	/**

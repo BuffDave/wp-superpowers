@@ -13,14 +13,16 @@ import {
 import { __ } from '@wordpress/i18n';
 import { resetModuleSettings, updateModule } from '../api/modules';
 import { getErrorMessage } from '../hooks/errors';
+import { setViewState } from '../utils/viewState';
 import NoticeBanner from './NoticeBanner';
 import SettingsFields from './SettingsFields';
+import StickyFooter from './StickyFooter';
 import { ACTION_PANELS } from './panels';
 
-export default function ModuleCard( { module, onUpdated } ) {
+export default function ModuleCard( { module, initialOpen = false, onUpdated } ) {
 	const [ enabled, setEnabled ] = useState( module.enabled );
 	const [ settings, setSettings ] = useState( module.settings || {} );
-	const [ open, setOpen ] = useState( false );
+	const [ open, setOpen ] = useState( initialOpen );
 	const [ busy, setBusy ] = useState( false );
 	const [ error, setError ] = useState( null );
 
@@ -39,7 +41,9 @@ export default function ModuleCard( { module, onUpdated } ) {
 		setError( null );
 		setEnabled( next );
 		try {
-			onUpdated( await updateModule( module.id, { enabled: next } ) );
+			const updated = await updateModule( module.id, { enabled: next } );
+			onUpdated( updated );
+			window.location.reload();
 		} catch ( caught ) {
 			setEnabled( previous );
 			setError( getErrorMessage( caught, __( 'Could not update module.', 'wp-superpowers' ) ) );
@@ -79,6 +83,17 @@ export default function ModuleCard( { module, onUpdated } ) {
 		}
 	};
 
+	const openSettings = () => {
+		setError( null );
+		setOpen( true );
+		setViewState( { openModuleId: module.id } );
+	};
+
+	const closeSettings = () => {
+		setOpen( false );
+		setViewState( { openModuleId: null } );
+	};
+
 	return (
 		<>
 			<Card className={ `wps-card ${ enabled ? 'is-enabled' : '' }` }>
@@ -97,12 +112,9 @@ export default function ModuleCard( { module, onUpdated } ) {
 				{ hasExtras && (
 					<CardBody>
 						<Button
-							variant="secondary"
+							variant="link"
 							isSmall
-							onClick={ () => {
-								setError( null );
-								setOpen( true );
-							} }
+							onClick={ openSettings }
 							className="wps-card__toggle-settings"
 							aria-haspopup="dialog"
 						>
@@ -112,7 +124,7 @@ export default function ModuleCard( { module, onUpdated } ) {
 				) }
 			</Card>
 			{ open && (
-				<Modal title={ module.name } onRequestClose={ () => setOpen( false ) } className="wps-modal">
+				<Modal title={ module.name } onRequestClose={ closeSettings } className="wps-modal">
 					<div className="wps-modal__body">
 						{ module.description && <p className="wps-modal__desc">{ module.description }</p> }
 						{ hasSchema && (
@@ -123,10 +135,10 @@ export default function ModuleCard( { module, onUpdated } ) {
 									settings={ settings }
 									onChange={ ( key, value ) => setSettings( ( current ) => ( { ...current, [ key ]: value } ) ) }
 								/>
-								<div className="wps-modal__footer">
+								<StickyFooter className="wps-modal__footer">
 									<Button variant="primary" onClick={ saveSettings } isBusy={ busy } disabled={ busy }>{ __( 'Save settings', 'wp-superpowers' ) }</Button>
 									<Button variant="secondary" onClick={ resetSettings } disabled={ busy }>{ __( 'Reset to default', 'wp-superpowers' ) }</Button>
-								</div>
+								</StickyFooter>
 							</section>
 						) }
 						{ ActionPanel && (

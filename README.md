@@ -71,6 +71,24 @@ coding standards checks with:
 composer phpcs
 ```
 
+## Packaging a release ZIP
+
+Official releases are built by `.github/workflows/release.yml`, which runs
+`npm ci`, `npm run build`, then packs the plugin with `rsync` using
+`.distignore`.
+
+To build the same style of installable ZIP locally on Windows:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\bin\build-zip.ps1
+```
+
+That script installs dependencies, builds assets, and writes
+`wp-superpowers.zip` in the repo root with a top-level `wp-superpowers/`
+folder for WordPress uploads. Keep `.distignore` as the source of truth for
+what is left out of the archive (`src/`, `bin/`, `tests/`, tooling files,
+source maps, and dependency trees).
+
 ## Architecture
 
 - `wp-superpowers.php` — plugin bootstrap, constants, and autoload fallback.
@@ -81,7 +99,8 @@ composer phpcs
 - `src/` — React and Sass source for the admin and media experiences.
 - `build/` — compiled assets shipped with releases.
 - `languages/` — translation files and placeholders.
-- `bin/` — build scripts.
+- `bin/` — build scripts (`build.mjs`, `build-zip.ps1`).
+- `tests/` — local smoke fixtures; excluded from release ZIPs via `.distignore`.
 
 Modules implement the shared module contract and are registered by the module
 manager. Enabled modules boot their own WordPress hooks; the REST layer exposes

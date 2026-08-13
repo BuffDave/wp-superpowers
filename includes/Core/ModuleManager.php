@@ -21,6 +21,8 @@ use WP_Superpowers\Modules\DevTools\ErrorLogViewer\Module as ErrorLogViewer;
 use WP_Superpowers\Modules\DevTools\RestApiInspector\Module as RestApiInspector;
 use WP_Superpowers\Modules\MailForms\ContactFormBuilder\Module as ContactFormBuilder;
 use WP_Superpowers\Modules\MailForms\SmtpMailer\Module as SmtpMailer;
+use WP_Superpowers\Modules\MediaLibrary\ImageCompressor\Module as ImageCompressor;
+use WP_Superpowers\Modules\MediaLibrary\ImageConverter\Module as ImageConverter;
 use WP_Superpowers\Modules\MediaLibrary\Organizer\Module as MediaLibraryOrganizer;
 use WP_Superpowers\Modules\Performance\DatabaseCleanup\Module as DatabaseCleanup;
 use WP_Superpowers\Modules\Performance\DisableEmbedsEmojis\Module as DisableEmbedsEmojis;
@@ -124,6 +126,8 @@ class ModuleManager {
 			CleanDashboard::class,
 			WhiteLabel::class,
 			MediaLibraryOrganizer::class,
+			ImageCompressor::class,
+			ImageConverter::class,
 			HeartbeatControl::class,
 			DisableEmbedsEmojis::class,
 			DatabaseCleanup::class,
@@ -155,6 +159,8 @@ class ModuleManager {
 	 * @since 1.0.0
 	 */
 	public function register(): void {
+		self::migrate_image_optimizer_state();
+
 		foreach ( self::module_classes() as $class ) {
 			/**
 			 * Module instance.
@@ -164,6 +170,28 @@ class ModuleManager {
 			$module                         = new $class();
 			$this->modules[ $module->id() ] = $module;
 		}
+	}
+
+	/**
+	 * Split the legacy combined image tool state into the two new modules.
+	 *
+	 * @return void
+	 */
+	private static function migrate_image_optimizer_state(): void {
+		$state = Settings::get_modules_state();
+		if ( ! array_key_exists( 'image-optimizer', $state ) ) {
+			return;
+		}
+
+		$legacy_enabled = (bool) $state['image-optimizer'];
+		if ( ! array_key_exists( 'image-compressor', $state ) ) {
+			$state['image-compressor'] = $legacy_enabled;
+		}
+		if ( ! array_key_exists( 'image-converter', $state ) ) {
+			$state['image-converter'] = $legacy_enabled;
+		}
+		unset( $state['image-optimizer'] );
+		Settings::set_modules_state( $state );
 	}
 
 	/**

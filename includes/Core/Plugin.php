@@ -12,6 +12,7 @@ use WP_Superpowers\Admin\Rest\AdminUxController;
 use WP_Superpowers\Admin\Rest\CodeSnippetsController;
 use WP_Superpowers\Admin\Rest\ContentEditorController;
 use WP_Superpowers\Admin\Rest\DevToolsController;
+use WP_Superpowers\Admin\Rest\ImageOptimizerController;
 use WP_Superpowers\Admin\Rest\MailFormsController;
 use WP_Superpowers\Admin\Rest\MediaOrganizerController;
 use WP_Superpowers\Admin\Rest\ModulesController;
@@ -100,6 +101,7 @@ class Plugin {
 			new ContentEditorController( $this->modules ),
 			new AdminUxController( $this->modules ),
 			new MediaOrganizerController( $this->modules ),
+			new ImageOptimizerController( $this->modules ),
 			new MailFormsController( $this->modules ),
 			new SecurityController( $this->modules ),
 			new CodeSnippetsController( $this->modules ),

@@ -5,6 +5,7 @@ import useBusyAction from '../../hooks/useBusyAction';
 import useEditableList from '../../hooks/useEditableList';
 import useNotice from '../../hooks/useNotice';
 import NoticeBanner from '../NoticeBanner';
+import StickyFooter from '../StickyFooter';
 
 export default function CptPanel() {
 	const { items: cpts, setItems, updateItem, removeItem, loading, error } =
@@ -41,10 +42,10 @@ export default function CptPanel() {
 				<TextControl label={ __( 'Menu icon (dashicon)', 'wp-superpowers' ) } value={ cpt.menu_icon || '' } onChange={ ( value ) => updateItem( index, 'menu_icon', value ) } __nextHasNoMarginBottom />
 				<Button isDestructive variant="tertiary" onClick={ () => removeItem( index ) }>{ __( 'Remove', 'wp-superpowers' ) }</Button>
 			</div> ) }
-			<div className="wps-actions">
+			<StickyFooter className="wps-actions wps-panel__footer">
 				<Button variant="secondary" onClick={ add }>{ __( 'Add post type', 'wp-superpowers' ) }</Button>
 				<Button variant="primary" onClick={ save } isBusy={ busy } disabled={ busy }>{ __( 'Save post types', 'wp-superpowers' ) }</Button>
-			</div>
+			</StickyFooter>
 			<NoticeBanner notice={ notice } onRemove={ dismissNotice } />
 		</div>
 	);

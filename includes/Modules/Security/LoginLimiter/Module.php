@@ -55,7 +55,7 @@ class Module extends AbstractModule {
 	 * {@inheritdoc}
 	 */
 	public function default_enabled(): bool {
-		return true;
+		return false;
 	}
 
 	/**

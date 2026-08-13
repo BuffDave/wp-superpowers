@@ -1,5 +1,5 @@
 import { useState } from '@wordpress/element';
-import { Button, Spinner, TextControl } from '@wordpress/components';
+import { Button, Spinner, TabPanel, TextControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import {
 	clearContactSubmissions,
@@ -12,6 +12,7 @@ import useBusyAction from '../../hooks/useBusyAction';
 import useEditableList from '../../hooks/useEditableList';
 import useNotice from '../../hooks/useNotice';
 import NoticeBanner from '../NoticeBanner';
+import StickyFooter from '../StickyFooter';
 
 export default function ContactFormsPanel() {
 	const [ tab, setTab ] = useState( 'forms' );
@@ -24,6 +25,10 @@ export default function ContactFormsPanel() {
 	const { notice, dismissNotice, showError, showSuccess } = useNotice();
 	const { busy, run } = useBusyAction();
 	const submissions = submissionsResource.data?.submissions || [];
+	const tabs = [
+		{ name: 'forms', title: __( 'Forms', 'wp-superpowers' ) },
+		{ name: 'subs', title: __( 'Submissions', 'wp-superpowers' ) },
+	];
 	const save = () => run( async () => {
 		const next = await saveContactForms( forms );
 		setForms( next.forms || [] );
@@ -45,35 +50,82 @@ export default function ContactFormsPanel() {
 	}
 	return (
 		<div className="wps-panel">
-			<div className="wps-actions" role="tablist" aria-label={ __( 'Contact form sections', 'wp-superpowers' ) }>
-				<Button role="tab" aria-selected={ 'forms' === tab } variant={ 'forms' === tab ? 'primary' : 'secondary' } onClick={ () => setTab( 'forms' ) }>{ __( 'Forms', 'wp-superpowers' ) }</Button>
-				<Button role="tab" aria-selected={ 'subs' === tab } variant={ 'subs' === tab ? 'primary' : 'secondary' } onClick={ () => setTab( 'subs' ) }>{ __( 'Submissions', 'wp-superpowers' ) }</Button>
-			</div>
-			{ 'forms' === tab && <>
-				{ forms.map( ( form, index ) => <div className="wps-snippet" key={ form.id || index }>
-					<div className="wps-row">
-						<TextControl label={ __( 'Label', 'wp-superpowers' ) } value={ form.label || '' } onChange={ ( value ) => updateForm( index, 'label', value ) } __nextHasNoMarginBottom />
-						<TextControl label={ __( 'Form ID (for shortcode)', 'wp-superpowers' ) } value={ form.id || '' } onChange={ ( value ) => updateForm( index, 'id', value ) } __nextHasNoMarginBottom />
-						<TextControl label={ __( 'Recipient email', 'wp-superpowers' ) } value={ form.recipient || '' } onChange={ ( value ) => updateForm( index, 'recipient', value ) } __nextHasNoMarginBottom />
+			<TabPanel
+				className="wps-tabs"
+				activeClass="is-active"
+				initialTabName={ tab }
+				onSelect={ setTab }
+				tabs={ tabs }
+			>
+				{ ( selectedTab ) => 'forms' === selectedTab.name ? (
+					<div className="wps-tab-content">
+						{ ! forms.length && (
+							<p className="wps-empty-state">{ __( 'No forms yet. Add a form to get started.', 'wp-superpowers' ) }</p>
+						) }
+						{ forms.map( ( form, index ) => <div className="wps-snippet" key={ form.id || index }>
+							<div className="wps-snippet__header">
+								<div>
+									<h4 className="wps-snippet__title">{ form.label || __( 'Untitled form', 'wp-superpowers' ) }</h4>
+									<code className="wps-shortcode">{ `[wp_superpowers_contact_form id="${ form.id || '' }"]` }</code>
+								</div>
+								<Button
+									isDestructive
+									variant="tertiary"
+									isSmall
+									onClick={ () => setForms( forms.filter( ( _, formIndex ) => formIndex !== index ) ) }
+								>
+									{ __( 'Remove', 'wp-superpowers' ) }
+								</Button>
+							</div>
+							<div className="wps-row">
+								<TextControl label={ __( 'Label', 'wp-superpowers' ) } value={ form.label || '' } onChange={ ( value ) => updateForm( index, 'label', value ) } __nextHasNoMarginBottom />
+								<TextControl label={ __( 'Form ID', 'wp-superpowers' ) } help={ __( 'Used in the shortcode.', 'wp-superpowers' ) } value={ form.id || '' } onChange={ ( value ) => updateForm( index, 'id', value ) } __nextHasNoMarginBottom />
+								<TextControl label={ __( 'Recipient email', 'wp-superpowers' ) } value={ form.recipient || '' } onChange={ ( value ) => updateForm( index, 'recipient', value ) } __nextHasNoMarginBottom />
+							</div>
+						</div> ) }
+						<StickyFooter className="wps-actions wps-panel__footer">
+							<Button variant="secondary" onClick={ () => setForms( [ ...forms, { id: `form-${ Date.now() }`, label: __( 'Contact', 'wp-superpowers' ), recipient: '', subject: '', success_message: __( 'Thank you! Your message has been sent.', 'wp-superpowers' ), button_label: __( 'Send', 'wp-superpowers' ), fields: [ { key: 'name', label: __( 'Name', 'wp-superpowers' ), type: 'text', required: true }, { key: 'email', label: __( 'Email', 'wp-superpowers' ), type: 'email', required: true }, { key: 'message', label: __( 'Message', 'wp-superpowers' ), type: 'textarea', required: true } ] } ] ) }>{ __( 'Add form', 'wp-superpowers' ) }</Button>
+							<Button variant="primary" onClick={ save } isBusy={ busy } disabled={ busy }>{ __( 'Save forms', 'wp-superpowers' ) }</Button>
+						</StickyFooter>
 					</div>
-					<p className="wps-muted"><code>{ `[wp_superpowers_contact_form id="${ form.id }"]` }</code></p>
-					<Button isDestructive variant="tertiary" onClick={ () => setForms( forms.filter( ( _, formIndex ) => formIndex !== index ) ) }>{ __( 'Remove form', 'wp-superpowers' ) }</Button>
-				</div> ) }
-				<div className="wps-actions">
-					<Button variant="secondary" onClick={ () => setForms( [ ...forms, { id: `form-${ Date.now() }`, label: __( 'Contact', 'wp-superpowers' ), recipient: '', subject: '', success_message: __( 'Thank you! Your message has been sent.', 'wp-superpowers' ), button_label: __( 'Send', 'wp-superpowers' ), fields: [ { key: 'name', label: __( 'Name', 'wp-superpowers' ), type: 'text', required: true }, { key: 'email', label: __( 'Email', 'wp-superpowers' ), type: 'email', required: true }, { key: 'message', label: __( 'Message', 'wp-superpowers' ), type: 'textarea', required: true } ] } ] ) }>{ __( 'Add form', 'wp-superpowers' ) }</Button>
-					<Button variant="primary" onClick={ save } isBusy={ busy } disabled={ busy }>{ __( 'Save forms', 'wp-superpowers' ) }</Button>
-				</div>
-			</> }
-			{ 'subs' === tab && <>
-				<div className="wps-actions"><Button isDestructive variant="tertiary" onClick={ clear } isBusy={ busy } disabled={ busy }>{ __( 'Clear submissions', 'wp-superpowers' ) }</Button></div>
-				{ submissionsResource.loading ? <Spinner /> : submissionsResource.error ? <NoticeBanner notice={ submissionsResource.error } /> : <div className="wps-table-wrap"><table className="wps-table">
-					<thead><tr><th>{ __( 'Form', 'wp-superpowers' ) }</th><th>{ __( 'When', 'wp-superpowers' ) }</th><th>{ __( 'Data', 'wp-superpowers' ) }</th></tr></thead>
-					<tbody>
-						{ ! submissions.length && <tr><td colSpan="3">{ __( 'No submissions yet.', 'wp-superpowers' ) }</td></tr> }
-						{ submissions.map( ( submission, index ) => <tr key={ index }><td><code>{ submission.form_id }</code></td><td>{ submission.created }</td><td><pre className="wps-code">{ JSON.stringify( submission.values, null, 2 ) }</pre></td></tr> ) }
-					</tbody>
-				</table></div> }
-			</> }
+				) : (
+					<div className="wps-tab-content">
+						<div className="wps-tab-toolbar">
+							<p className="wps-muted">{ __( 'Review messages submitted through your contact forms.', 'wp-superpowers' ) }</p>
+							<Button isDestructive variant="tertiary" onClick={ clear } isBusy={ busy } disabled={ busy || ! submissions.length }>{ __( 'Clear submissions', 'wp-superpowers' ) }</Button>
+						</div>
+						{ submissionsResource.loading ? (
+							<div className="wps-loading-inline"><Spinner /></div>
+						) : submissionsResource.error ? (
+							<NoticeBanner notice={ submissionsResource.error } />
+						) : ! submissions.length ? (
+							<p className="wps-empty-state">{ __( 'No submissions yet.', 'wp-superpowers' ) }</p>
+						) : (
+							<div className="wps-table-wrap">
+								<table className="wps-table">
+									<thead><tr><th>{ __( 'Form', 'wp-superpowers' ) }</th><th>{ __( 'Received', 'wp-superpowers' ) }</th><th>{ __( 'Submitted data', 'wp-superpowers' ) }</th></tr></thead>
+									<tbody>
+										{ submissions.map( ( submission, index ) => <tr key={ index }>
+											<td><code>{ submission.form_id }</code></td>
+											<td>{ submission.created }</td>
+											<td>
+												<dl className="wps-submission-data">
+													{ Object.entries( submission.values || {} ).map( ( [ key, value ] ) => (
+														<div key={ key }>
+															<dt>{ key }</dt>
+															<dd>{ Array.isArray( value ) ? value.join( ', ' ) : String( value ?? '' ) }</dd>
+														</div>
+													) ) }
+												</dl>
+											</td>
+										</tr> ) }
+									</tbody>
+								</table>
+							</div>
+						) }
+					</div>
+				) }
+			</TabPanel>
 			<NoticeBanner notice={ notice } onRemove={ dismissNotice } />
 		</div>
 	);

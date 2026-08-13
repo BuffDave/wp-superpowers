@@ -4,6 +4,8 @@ import CptPanel from './CptPanel';
 import DatabaseCleanupPanel from './DatabaseCleanupPanel';
 import ErrorLogPanel from './ErrorLogPanel';
 import FieldGroupsPanel from './FieldGroupsPanel';
+import ImageCompressorPanel from './ImageCompressorPanel';
+import ImageConverterPanel from './ImageConverterPanel';
 import MediaOrganizerPanel from './MediaOrganizerPanel';
 import MenuEditorPanel from './MenuEditorPanel';
 import NotFoundPanel from './NotFoundPanel';
@@ -22,6 +24,8 @@ export const ACTION_PANELS = {
 	'code-snippets': SnippetsPanel,
 	'quick-cpt': CptPanel,
 	'menu-editor': MenuEditorPanel,
+	'image-compressor': ImageCompressorPanel,
+	'image-converter': ImageConverterPanel,
 	'media-library-organizer': MediaOrganizerPanel,
 	'custom-fields-builder': FieldGroupsPanel,
 	'smtp-mailer': SmtpTestPanel,

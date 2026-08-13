@@ -55,6 +55,13 @@ class Module extends AbstractModule {
 	/**
 	 * {@inheritdoc}
 	 */
+	public function default_enabled(): bool {
+		return true;
+	}
+
+	/**
+	 * {@inheritdoc}
+	 */
 	public function boot(): void {
 		add_action( 'template_redirect', array( $this, 'log_404' ) );
 	}

@@ -51,6 +51,13 @@ class Module extends AbstractModule {
 	/**
 	 * {@inheritdoc}
 	 */
+	public function default_enabled(): bool {
+		return false;
+	}
+
+	/**
+	 * {@inheritdoc}
+	 */
 	public function settings_schema(): array {
 		return array(
 			'post_types'   => array(

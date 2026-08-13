@@ -5,7 +5,7 @@
  */
 import * as esbuild from 'esbuild';
 import * as sass from 'sass';
-import { mkdirSync, writeFileSync, watch as fsWatch } from 'fs';
+import { mkdirSync, readFileSync, writeFileSync, watch as fsWatch } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -70,6 +70,11 @@ function writeAssetFile() {
 	writeFileSync( join( root, 'build/index.asset.php' ), php );
 }
 
+function stripTrailingWhitespace( file ) {
+	const contents = readFileSync( file, 'utf8' ).replace( /[ \t]+$/gm, '' );
+	writeFileSync( file, contents );
+}
+
 async function buildDashboardJs() {
 	const result = await esbuild.build( {
 		entryPoints: [ join( root, 'src/index.js' ) ],
@@ -89,7 +94,26 @@ async function buildDashboardJs() {
 		logLevel: 'info',
 		metafile: true,
 	} );
+	stripTrailingWhitespace( join( root, 'build/index.js' ) );
 	writeAssetFile( result.metafile );
+}
+
+async function buildImageOptimizerWorker() {
+	await esbuild.build( {
+		entryPoints: [ join( root, 'src/image-optimizer/worker.js' ) ],
+		bundle: true,
+		outfile: join( root, 'build/image-optimizer-worker.js' ),
+		format: 'iife',
+		platform: 'browser',
+		target: [ 'es2020' ],
+		conditions: [ 'browser' ],
+		loader: {
+			'.wasm': 'binary',
+		},
+		sourcemap: true,
+		logLevel: 'info',
+	} );
+	stripTrailingWhitespace( join( root, 'build/image-optimizer-worker.js' ) );
 }
 
 async function buildMediaOrganizerJs() {
@@ -103,12 +127,14 @@ async function buildMediaOrganizerJs() {
 		sourcemap: true,
 		logLevel: 'info',
 	} );
+	stripTrailingWhitespace( join( root, 'build/media-organizer.js' ) );
 }
 
 async function buildAll() {
 	compileCss( 'src/style.scss', 'build/index.css' );
 	compileCss( 'src/media-organizer/style.scss', 'build/media-organizer.css' );
 	await buildDashboardJs();
+	await buildImageOptimizerWorker();
 	await buildMediaOrganizerJs();
 	console.log( 'WP Superpowers build complete → build/' );
 }

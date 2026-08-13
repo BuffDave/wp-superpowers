@@ -30,12 +30,14 @@ ehthumbs.db
 .cursor/*
 !.cursor/rules/
 
-# Build artifacts that shouldn't ship
+# Build artifacts that shouldn't ship in git or release zips
 build/*.map
 
-# Packaging / release zips
+# Packaging / release archives (also listed in .distignore)
 *.zip
 *.tar.gz
+wp-superpowers.zip
+
 
 # PHP / Composer tooling
 .phpunit.result.cache

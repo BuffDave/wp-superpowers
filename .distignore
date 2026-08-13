@@ -1,3 +1,4 @@
+# Paths excluded from release ZIPs (GitHub Actions rsync + bin/build-zip.ps1).
 /.git
 /.github
 /.cursor
@@ -5,6 +6,7 @@
 /vendor
 /src
 /bin
+/tests
 /.gitignore
 /.distignore
 /package.json
@@ -13,4 +15,7 @@
 /composer.lock
 /phpcs.xml
 /README.md
+/wp-superpowers.zip
 *.map
+*.zip
+*.tar.gz

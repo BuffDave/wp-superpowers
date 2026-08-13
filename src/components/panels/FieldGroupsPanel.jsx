@@ -5,6 +5,7 @@ import useBusyAction from '../../hooks/useBusyAction';
 import useEditableList from '../../hooks/useEditableList';
 import useNotice from '../../hooks/useNotice';
 import NoticeBanner from '../NoticeBanner';
+import StickyFooter from '../StickyFooter';
 
 export default function FieldGroupsPanel() {
 	const { items: groups, setItems, loading, error } =
@@ -57,10 +58,10 @@ export default function FieldGroupsPanel() {
 					<Button isDestructive variant="tertiary" onClick={ () => setItems( groups.filter( ( _, index ) => index !== groupIndex ) ) }>{ __( 'Remove group', 'wp-superpowers' ) }</Button>
 				</div>
 			</div> ) }
-			<div className="wps-actions">
+			<StickyFooter className="wps-actions wps-panel__footer">
 				<Button variant="secondary" onClick={ addGroup }>{ __( 'Add group', 'wp-superpowers' ) }</Button>
 				<Button variant="primary" onClick={ save } isBusy={ busy } disabled={ busy }>{ __( 'Save field groups', 'wp-superpowers' ) }</Button>
-			</div>
+			</StickyFooter>
 			<NoticeBanner notice={ notice } onRemove={ dismissNotice } />
 		</div>
 	);

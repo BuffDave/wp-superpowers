@@ -38,7 +38,7 @@ class Module extends AbstractModule {
 	 * {@inheritdoc}
 	 */
 	public function description(): string {
-		return __( 'Export posts/pages and Superpowers settings as JSON, and import them back. Not a full site backup — use a dedicated backup plugin for files and offsite storage.', 'wp-superpowers' );
+		return __( 'Export posts/pages and Superpowers settings as JSON, and import them back. Not a full site backup. Use a dedicated backup plugin for files and offsite storage.', 'wp-superpowers' );
 	}
 
 	/**

@@ -41,7 +41,7 @@ class Module extends AbstractModule {
 	 * {@inheritdoc}
 	 */
 	public function description(): string {
-		return __( 'Add custom meta fields to posts and pages without writing code — a lightweight ACF alternative.', 'wp-superpowers' );
+		return __( 'Add custom meta fields to posts and pages without writing code. A lightweight ACF alternative.', 'wp-superpowers' );
 	}
 
 	/**
@@ -139,7 +139,7 @@ class Module extends AbstractModule {
 				case 'select':
 					$options = array_filter( array_map( 'trim', explode( "\n", (string) ( $field['options'] ?? '' ) ) ) );
 					echo '<select id="' . esc_attr( $key ) . '" name="' . $name . '">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-					echo '<option value="">' . esc_html__( '— Select —', 'wp-superpowers' ) . '</option>';
+					echo '<option value="">' . esc_html__( 'Select', 'wp-superpowers' ) . '</option>';
 					foreach ( $options as $opt ) {
 						echo '<option value="' . esc_attr( $opt ) . '" ' . selected( (string) $value, $opt, false ) . '>' . esc_html( $opt ) . '</option>';
 					}

@@ -39,7 +39,7 @@ class Module extends AbstractModule {
 	 * {@inheritdoc}
 	 */
 	public function description(): string {
-		return __( 'Add and run PHP, CSS, or JS snippets site-wide — no extra snippets plugin needed.', 'wp-superpowers' );
+		return __( 'Add and run PHP, CSS, or JS snippets site-wide. No extra snippets plugin needed.', 'wp-superpowers' );
 	}
 
 	/**

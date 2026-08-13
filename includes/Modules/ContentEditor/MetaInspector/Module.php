@@ -38,7 +38,7 @@ class Module extends AbstractModule {
 	 * {@inheritdoc}
 	 */
 	public function description(): string {
-		return __( 'View every post meta key/value on the edit screen — great for debugging custom fields.', 'wp-superpowers' );
+		return __( 'View every post meta key/value on the edit screen. Great for debugging custom fields.', 'wp-superpowers' );
 	}
 
 	/**
