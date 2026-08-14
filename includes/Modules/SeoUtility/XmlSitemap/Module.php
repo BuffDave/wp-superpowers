@@ -8,13 +8,15 @@
 namespace WP_Superpowers\Modules\SeoUtility\XmlSitemap;
 
 use WP_Superpowers\Core\AbstractModule;
+use WP_Superpowers\Core\PluginCompatibility;
+use WP_Superpowers\Core\Settings;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 /**
- * Generate a simple XML sitemap.
+ * Generate a simple XML sitemap or defer to WordPress core.
  *
  * @since 1.0.0
  */
@@ -38,7 +40,7 @@ class Module extends AbstractModule {
 	 * {@inheritdoc}
 	 */
 	public function description(): string {
-		return __( 'Publish a lightweight XML sitemap at /superpowers-sitemap.xml for selected post types.', 'wp-superpowers' );
+		return __( 'Use WordPress core sitemaps or publish a lightweight flat sitemap at /superpowers-sitemap.xml.', 'wp-superpowers' );
 	}
 
 	/**
@@ -60,17 +62,19 @@ class Module extends AbstractModule {
 	 */
 	public function settings_schema(): array {
 		return array(
-			'post_types'   => array(
+			'sitemap_source' => array(
+				'type'        => 'string',
+				'label'       => __( 'Sitemap source', 'wp-superpowers' ),
+				'default'     => 'core',
+				'options'     => array( 'core', 'superpowers' ),
+				'description' => __( 'Core uses /wp-sitemap.xml. Superpowers publishes a flat file and disables core sitemaps.', 'wp-superpowers' ),
+			),
+			'post_types'     => array(
 				'type'        => 'string',
 				'label'       => __( 'Post types (comma-separated)', 'wp-superpowers' ),
 				'default'     => 'post,page',
-				'description' => __( 'Example: post,page,product', 'wp-superpowers' ),
-			),
-			'disable_core' => array(
-				'type'        => 'boolean',
-				'label'       => __( 'Disable WordPress core sitemap', 'wp-superpowers' ),
-				'default'     => true,
-				'description' => __( 'Avoid duplicate sitemaps when this module is enabled.', 'wp-superpowers' ),
+				'description' => __( 'Used when Sitemap source is Superpowers. Example: post,page,product', 'wp-superpowers' ),
+				'width'       => 'full',
 			),
 		);
 	}
@@ -78,12 +82,43 @@ class Module extends AbstractModule {
 	/**
 	 * {@inheritdoc}
 	 */
+	public function compatibility_notices(): array {
+		return PluginCompatibility::warning_if_any(
+			array(
+				'wordpress-seo/wp-seo.php',
+				'seo-by-rank-math/rank-math.php',
+			),
+			__( 'Another SEO plugin may already publish a sitemap. Avoid duplicate sitemap URLs in Search Console.', 'wp-superpowers' )
+		);
+	}
+
+	/**
+	 * Resolve sitemap source, migrating legacy disable_core setting.
+	 *
+	 * @return string core|superpowers
+	 */
+	private function source(): string {
+		$settings = Settings::get_module_settings( $this->id() );
+		if ( ! empty( $settings['sitemap_source'] ) && in_array( $settings['sitemap_source'], array( 'core', 'superpowers' ), true ) ) {
+			return $settings['sitemap_source'];
+		}
+		if ( ! empty( $settings['disable_core'] ) ) {
+			return 'superpowers';
+		}
+		return 'core';
+	}
+
+	/**
+	 * {@inheritdoc}
+	 */
 	public function boot(): void {
+		if ( 'superpowers' !== $this->source() ) {
+			return;
+		}
+
 		add_action( 'init', array( $this, 'add_rewrite' ) );
 		add_action( 'template_redirect', array( $this, 'maybe_output' ) );
-		if ( $this->get_setting( 'disable_core', true ) ) {
-			add_filter( 'wp_sitemaps_enabled', '__return_false' );
-		}
+		add_filter( 'wp_sitemaps_enabled', '__return_false' );
 	}
 
 	/**

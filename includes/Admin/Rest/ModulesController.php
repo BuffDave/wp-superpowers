@@ -176,7 +176,11 @@ class ModulesController extends AbstractRestController {
 						$sanitized[ $key ] = (bool) $value;
 						break;
 					case 'integer':
-						$sanitized[ $key ] = (int) $value;
+					case 'page':
+						$sanitized[ $key ] = absint( $value );
+						break;
+					case 'url':
+						$sanitized[ $key ] = esc_url_raw( (string) $value );
 						break;
 					case 'array':
 						$sanitized[ $key ] = is_array( $value ) ? array_map( 'sanitize_text_field', $value ) : array();

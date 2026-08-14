@@ -139,6 +139,64 @@ class ImageProcessor {
 	}
 
 	/**
+	 * Server-side compress fallback using WordPress image editor.
+	 *
+	 * @param int    $attachment_id Attachment ID.
+	 * @param string $mode          copy or replace.
+	 * @param int    $quality       JPEG/WebP quality (1-100).
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public static function compress_server_side( int $attachment_id, string $mode, int $quality = 82 ) {
+		$source_path = get_attached_file( $attachment_id );
+		$source_mime = self::normalize_mime( (string) get_post_mime_type( $attachment_id ) );
+
+		if ( ! $source_path || ! is_file( $source_path ) ) {
+			return new \WP_Error( 'invalid_source', __( 'The original attachment is missing or unsupported.', 'wp-superpowers' ) );
+		}
+		if ( ! self::is_upload_path( $source_path ) ) {
+			return new \WP_Error( 'invalid_source_path', __( 'The attachment is outside the WordPress uploads directory.', 'wp-superpowers' ) );
+		}
+
+		$editable = array( 'image/jpeg', 'image/png', 'image/webp' );
+		if ( ! in_array( $source_mime, $editable, true ) ) {
+			return new \WP_Error( 'unsupported_server_compress', __( 'Server-side compression supports JPG, PNG, and WebP only.', 'wp-superpowers' ) );
+		}
+
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+
+		$editor = wp_get_image_editor( $source_path );
+		if ( is_wp_error( $editor ) ) {
+			return $editor;
+		}
+
+		$quality = max( 1, min( 100, $quality ) );
+		$editor->set_quality( $quality );
+
+		$directory = dirname( $source_path );
+		$base      = pathinfo( $source_path, PATHINFO_FILENAME );
+		$extension = self::RESULT_TYPES[ $source_mime ] ?? 'jpg';
+		$filename  = wp_unique_filename( $directory, $base . '-compress.' . $extension );
+		$saved     = $editor->save( trailingslashit( $directory ) . $filename );
+
+		if ( is_wp_error( $saved ) ) {
+			return $saved;
+		}
+
+		$staged = $saved['path'] ?? '';
+		if ( ! $staged || ! is_file( $staged ) ) {
+			return new \WP_Error( 'server_compress_failed', __( 'Server-side compression did not produce a file.', 'wp-superpowers' ) );
+		}
+
+		$result_mime = self::normalize_mime( (string) ( $saved['mime-type'] ?? $source_mime ) );
+
+		if ( 'replace' === $mode ) {
+			return self::replace_attachment( $attachment_id, $staged, $result_mime );
+		}
+
+		return self::copy_attachment( $attachment_id, $staged, $result_mime );
+	}
+
+	/**
 	 * Normalize equivalent source MIME values.
 	 *
 	 * @param string $mime MIME value.

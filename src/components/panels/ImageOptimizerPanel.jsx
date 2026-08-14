@@ -355,11 +355,6 @@ export default function ImageOptimizerPanel( { operation } ) {
 
 	return (
 		<div className="wps-panel wps-optimizer">
-			<p className="wps-muted">
-				{ 'compress' === operation
-					? __( 'Compress images privately in your browser without changing their format.', 'wp-superpowers' )
-					: __( 'Convert images privately in your browser. Files are never sent to an external service.', 'wp-superpowers' ) }
-			</p>
 			{ 'compress' === operation ? (
 				<div className="wps-optimizer__format-note" role="note">
 					<strong>{ __( 'Compression keeps the current format.', 'wp-superpowers' ) }</strong>

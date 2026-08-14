@@ -58,6 +58,7 @@ class Module extends AbstractModule {
 				'label'       => __( 'Post types (comma-separated)', 'wp-superpowers' ),
 				'default'     => 'post,page',
 				'description' => __( 'Leave blank for all public types. Example: post,page,product', 'wp-superpowers' ),
+				'width'       => 'full',
 			),
 		);
 	}

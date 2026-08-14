@@ -12,6 +12,7 @@ use WP_REST_Request;
 use WP_REST_Response;
 use WP_REST_Server;
 use WP_Superpowers\Core\OptionsStore;
+use WP_Superpowers\Core\Settings;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -59,20 +60,54 @@ class DevToolsController extends AbstractActionController {
 	public function run_database_cleanup( $request ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
 		global $wpdb;
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- one-off bulk cleanup action gated by manage_options, not a cacheable read.
-		$revisions = (int) $wpdb->query( "DELETE FROM {$wpdb->posts} WHERE post_type = 'revision'" );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- one-off bulk cleanup action gated by manage_options, not a cacheable read.
-		$trashed = (int) $wpdb->query( "DELETE FROM {$wpdb->posts} WHERE post_status = 'trash'" );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- one-off bulk cleanup action gated by manage_options, not a cacheable read.
-		$spam = (int) $wpdb->query( "DELETE FROM {$wpdb->comments} WHERE comment_approved = 'spam'" );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- one-off bulk cleanup action gated by manage_options, not a cacheable read.
-		$transients = (int) $wpdb->query(
-			"DELETE FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_%' OR option_name LIKE '\\_site\\_transient\\_%'"
+		$settings = Settings::get_module_settings( 'database-cleanup' );
+		$defaults = array(
+			'revisions'       => true,
+			'trashed'         => true,
+			'spam'            => true,
+			'orphaned_meta'   => true,
+			'transient_scope' => 'expired',
 		);
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- one-off bulk cleanup action gated by manage_options, not a cacheable read.
-		$orphaned_meta = (int) $wpdb->query(
-			"DELETE pm FROM {$wpdb->postmeta} pm LEFT JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE p.ID IS NULL"
-		);
+		$settings = array_merge( $defaults, $settings );
+
+		$revisions     = 0;
+		$trashed       = 0;
+		$spam          = 0;
+		$transients    = 0;
+		$orphaned_meta = 0;
+
+		if ( ! empty( $settings['revisions'] ) ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- one-off bulk cleanup action gated by manage_options, not a cacheable read.
+			$revisions = (int) $wpdb->query( "DELETE FROM {$wpdb->posts} WHERE post_type = 'revision'" );
+		}
+		if ( ! empty( $settings['trashed'] ) ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- one-off bulk cleanup action gated by manage_options, not a cacheable read.
+			$trashed = (int) $wpdb->query( "DELETE FROM {$wpdb->posts} WHERE post_status = 'trash'" );
+		}
+		if ( ! empty( $settings['spam'] ) ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- one-off bulk cleanup action gated by manage_options, not a cacheable read.
+			$spam = (int) $wpdb->query( "DELETE FROM {$wpdb->comments} WHERE comment_approved = 'spam'" );
+		}
+		if ( 'all' === ( $settings['transient_scope'] ?? 'expired' ) ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- one-off bulk cleanup action gated by manage_options, not a cacheable read.
+			$transients = (int) $wpdb->query(
+				"DELETE FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_%' OR option_name LIKE '\\_site\\_transient\\_%'"
+			);
+		} else {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- count expired transients before cleanup.
+			$transients = (int) $wpdb->get_var(
+				"SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_timeout\\_%' AND option_value < UNIX_TIMESTAMP()"
+			);
+			if ( function_exists( 'delete_expired_transients' ) ) {
+				delete_expired_transients( true );
+			}
+		}
+		if ( ! empty( $settings['orphaned_meta'] ) ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- one-off bulk cleanup action gated by manage_options, not a cacheable read.
+			$orphaned_meta = (int) $wpdb->query(
+				"DELETE pm FROM {$wpdb->postmeta} pm LEFT JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE p.ID IS NULL"
+			);
+		}
 
 		return new WP_REST_Response(
 			array(
@@ -96,6 +131,14 @@ class DevToolsController extends AbstractActionController {
 	public function get_error_log( $request ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
 		$path  = ini_get( 'error_log' );
 		$lines = array();
+
+		if ( ( ! $path || ! is_readable( $path ) ) && defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ) {
+			if ( is_string( WP_DEBUG_LOG ) && WP_DEBUG_LOG ) {
+				$path = WP_DEBUG_LOG;
+			} else {
+				$path = WP_CONTENT_DIR . '/debug.log';
+			}
+		}
 
 		if ( $path && is_readable( $path ) ) {
 			$content = @file( $path ); // phpcs:ignore WordPress.PHP.NoSilencedErrors

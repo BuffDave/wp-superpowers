@@ -33,6 +33,13 @@ abstract class AbstractModule implements ModuleInterface {
 	}
 
 	/**
+	 * {@inheritdoc}
+	 */
+	public function compatibility_notices(): array {
+		return array();
+	}
+
+	/**
 	 * Get a single setting value for this module.
 	 *
 	 * @param string $key           Setting key.

@@ -8,6 +8,7 @@ import {
 	CardBody,
 	CardHeader,
 	Modal,
+	Notice,
 	ToggleControl,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
@@ -43,6 +44,7 @@ export default function ModuleCard( { module, initialOpen = false, onUpdated } )
 		try {
 			const updated = await updateModule( module.id, { enabled: next } );
 			onUpdated( updated );
+			setViewState( { scrollY: window.scrollY } );
 			window.location.reload();
 		} catch ( caught ) {
 			setEnabled( previous );
@@ -124,9 +126,30 @@ export default function ModuleCard( { module, initialOpen = false, onUpdated } )
 				) }
 			</Card>
 			{ open && (
-				<Modal title={ module.name } onRequestClose={ closeSettings } className="wps-modal">
+				<Modal
+					title={
+						<>
+							{ module.name }
+							<span className={ `wps-modal__status ${ enabled ? 'is-on' : 'is-off' }` }>
+								<span className="wps-modal__status-badge">{ enabled ? __( 'On', 'wp-superpowers' ) : __( 'Off', 'wp-superpowers' ) }</span>
+							</span>
+						</>
+					}
+					onRequestClose={ closeSettings }
+					className="wps-modal"
+				>
 					<div className="wps-modal__body">
 						{ module.description && <p className="wps-modal__desc">{ module.description }</p> }
+						{ module.compatibility?.map( ( notice, index ) => (
+							<Notice
+								key={ index }
+								status={ notice.type || 'warning' }
+								isDismissible={ false }
+								className="wps-modal__compat"
+							>
+								{ notice.message }
+							</Notice>
+						) ) }
 						{ hasSchema && (
 							<section className="wps-modal-section">
 								{ ActionPanel && <h3 className="wps-modal-section__title">{ __( 'Settings', 'wp-superpowers' ) }</h3> }

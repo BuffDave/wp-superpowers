@@ -35,7 +35,6 @@ export default function BackupPanel() {
 	);
 	return (
 		<div className="wps-panel">
-			<p className="wps-muted">{ __( 'Exports posts/pages and Superpowers settings as JSON. This is not a full site backup.', 'wp-superpowers' ) }</p>
 			<Button variant="primary" onClick={ doExport } isBusy={ busy } disabled={ busy }>{ __( 'Download export', 'wp-superpowers' ) }</Button>
 			<hr />
 			<TextareaControl label={ __( 'Paste import JSON', 'wp-superpowers' ) } value={ importJson } onChange={ setImportJson } rows={ 8 } __nextHasNoMarginBottom />

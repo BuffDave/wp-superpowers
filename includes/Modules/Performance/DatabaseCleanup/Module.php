@@ -38,7 +38,7 @@ class Module extends AbstractModule {
 	 * {@inheritdoc}
 	 */
 	public function description(): string {
-		return __( 'One-click cleanup of revisions, trash, spam comments, and expired transients.', 'wp-superpowers' );
+		return __( 'One-click cleanup of revisions, trash, spam comments, expired transients, and orphaned post meta.', 'wp-superpowers' );
 	}
 
 	/**
@@ -51,7 +51,42 @@ class Module extends AbstractModule {
 	/**
 	 * {@inheritdoc}
 	 */
+	public function settings_schema(): array {
+		return array(
+			'revisions'       => array(
+				'type'    => 'boolean',
+				'label'   => __( 'Delete post revisions', 'wp-superpowers' ),
+				'default' => true,
+			),
+			'trashed'         => array(
+				'type'    => 'boolean',
+				'label'   => __( 'Delete trashed posts', 'wp-superpowers' ),
+				'default' => true,
+			),
+			'spam'            => array(
+				'type'    => 'boolean',
+				'label'   => __( 'Delete spam comments', 'wp-superpowers' ),
+				'default' => true,
+			),
+			'orphaned_meta'   => array(
+				'type'    => 'boolean',
+				'label'   => __( 'Delete orphaned post meta', 'wp-superpowers' ),
+				'default' => true,
+			),
+			'transient_scope' => array(
+				'type'        => 'string',
+				'label'       => __( 'Transient cleanup', 'wp-superpowers' ),
+				'default'     => 'expired',
+				'options'     => array( 'expired', 'all' ),
+				'description' => __( 'Expired uses WordPress core cleanup. All removes every transient.', 'wp-superpowers' ),
+			),
+		);
+	}
+
+	/**
+	 * {@inheritdoc}
+	 */
 	public function boot(): void {
-		// Action exposed via ModulesController::run_database_cleanup.
+		// Action exposed via DevToolsController::run_database_cleanup.
 	}
 }

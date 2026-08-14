@@ -121,7 +121,9 @@ class Module extends AbstractModule {
 	 * @since 1.0.0
 	 */
 	public function filter_attrs( array $attr ): array {
-		if ( empty( $attr['loading'] ) ) {
+		$core_lazy = function_exists( 'wp_lazy_loading_enabled' )
+			&& wp_lazy_loading_enabled( 'img', 'wp_get_attachment_image' );
+		if ( empty( $attr['loading'] ) && ! $core_lazy ) {
 			$attr['loading'] = 'lazy';
 		}
 		if ( empty( $attr['decoding'] ) ) {

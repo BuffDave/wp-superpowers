@@ -28,17 +28,24 @@ class MediaOrganizerController extends AbstractActionController {
 	 * {@inheritdoc}
 	 */
 	protected function routes(): array {
-		$media_admin = array(
-			'module' => 'media-library-organizer',
-		);
-		$media_user  = array(
+		$folders = array(
 			'module'     => 'media-library-organizer',
 			'capability' => 'upload_files',
+		);
+		$replace = array(
+			'module'     => 'media-replace',
+			'capability' => 'upload_files',
+		);
+		$alt     = array(
+			'module' => 'missing-alt-text',
+		);
+		$unused  = array(
+			'module' => 'unused-media',
 		);
 
 		return array(
 			array_merge(
-				$media_user,
+				$folders,
 				array(
 					'path'     => '/actions/media-folders',
 					'methods'  => WP_REST_Server::READABLE,
@@ -46,7 +53,7 @@ class MediaOrganizerController extends AbstractActionController {
 				)
 			),
 			array_merge(
-				$media_user,
+				$folders,
 				array(
 					'path'     => '/actions/media-folders',
 					'methods'  => WP_REST_Server::CREATABLE,
@@ -54,7 +61,7 @@ class MediaOrganizerController extends AbstractActionController {
 				)
 			),
 			array_merge(
-				$media_user,
+				$folders,
 				array(
 					'path'     => '/actions/media-folders/assign',
 					'methods'  => WP_REST_Server::CREATABLE,
@@ -62,7 +69,7 @@ class MediaOrganizerController extends AbstractActionController {
 				)
 			),
 			array_merge(
-				$media_user,
+				$replace,
 				array(
 					'path'     => '/actions/media-file',
 					'methods'  => WP_REST_Server::CREATABLE,
@@ -70,7 +77,15 @@ class MediaOrganizerController extends AbstractActionController {
 				)
 			),
 			array_merge(
-				$media_admin,
+				$replace,
+				array(
+					'path'     => '/actions/media-replace/library',
+					'methods'  => WP_REST_Server::READABLE,
+					'callback' => 'get_media_replace_library',
+				)
+			),
+			array_merge(
+				$alt,
 				array(
 					'path'     => '/actions/media-alt-text',
 					'methods'  => WP_REST_Server::READABLE,
@@ -78,7 +93,7 @@ class MediaOrganizerController extends AbstractActionController {
 				)
 			),
 			array_merge(
-				$media_admin,
+				$alt,
 				array(
 					'path'     => '/actions/media-alt-text',
 					'methods'  => WP_REST_Server::CREATABLE,
@@ -86,7 +101,7 @@ class MediaOrganizerController extends AbstractActionController {
 				)
 			),
 			array_merge(
-				$media_admin,
+				$unused,
 				array(
 					'path'     => '/actions/media-unused',
 					'methods'  => WP_REST_Server::READABLE,
@@ -94,7 +109,7 @@ class MediaOrganizerController extends AbstractActionController {
 				)
 			),
 			array_merge(
-				$media_admin,
+				$unused,
 				array(
 					'path'     => '/actions/media-unused',
 					'methods'  => WP_REST_Server::DELETABLE,
@@ -276,7 +291,64 @@ class MediaOrganizerController extends AbstractActionController {
 	}
 
 	/**
-	 * Replace, rename, or regenerate an attachment file from the Media Library grid.
+	 * List attachments for the Media Replace dashboard tools.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public function get_media_replace_library( $request ) {
+		$page     = max( 1, absint( $request->get_param( 'page' ) ) );
+		$per_page = absint( $request->get_param( 'per_page' ) );
+		$per_page = max( 1, min( 24, $per_page ? $per_page : 12 ) );
+		$search   = sanitize_text_field( (string) $request->get_param( 'search' ) );
+
+		$query = new \WP_Query(
+			array(
+				'post_type'              => 'attachment',
+				'post_status'            => 'inherit',
+				'posts_per_page'         => $per_page,
+				'paged'                  => $page,
+				's'                      => $search,
+				'orderby'                => 'date',
+				'order'                  => 'DESC',
+				'no_found_rows'          => false,
+				'update_post_meta_cache' => false,
+				'update_post_term_cache' => false,
+			)
+		);
+
+		$items = array();
+		foreach ( $query->posts as $attachment ) {
+			if ( ! current_user_can( 'edit_post', $attachment->ID ) ) {
+				continue;
+			}
+
+			$path    = get_attached_file( $attachment->ID );
+			$items[] = array(
+				'id'       => (int) $attachment->ID,
+				'title'    => get_the_title( $attachment->ID ),
+				'filename' => $path ? wp_basename( $path ) : '',
+				'url'      => wp_get_attachment_url( $attachment->ID ),
+				'thumb'    => wp_get_attachment_image_url( $attachment->ID, 'thumbnail' ),
+				'mime'     => (string) get_post_mime_type( $attachment->ID ),
+				'is_image' => wp_attachment_is_image( $attachment->ID ),
+			);
+		}
+
+		return new WP_REST_Response(
+			array(
+				'items'       => $items,
+				'page'        => $page,
+				'per_page'    => $per_page,
+				'total'       => (int) $query->found_posts,
+				'total_pages' => (int) $query->max_num_pages,
+			),
+			200
+		);
+	}
+
+	/**
+	 * Replace, rename, or regenerate an attachment file.
 	 *
 	 * @param WP_REST_Request $request Request.
 	 * @return WP_REST_Response|WP_Error
@@ -304,12 +376,12 @@ class MediaOrganizerController extends AbstractActionController {
 			if ( ! is_array( $file ) || empty( $file['name'] ) ) {
 				return new WP_Error( 'invalid', __( 'File required.', 'wp-superpowers' ), array( 'status' => 400 ) );
 			}
-			$result = \WP_Superpowers\Modules\MediaLibrary\Organizer\Module::do_replace_file( $id, $file );
+			$result = \WP_Superpowers\Modules\MediaLibrary\MediaReplace\Module::do_replace_file( $id, $file );
 		} elseif ( 'rename' === $op ) {
 			$basename = sanitize_text_field( (string) $request->get_param( 'basename' ) );
-			$result   = \WP_Superpowers\Modules\MediaLibrary\Organizer\Module::do_rename_file( $id, $basename );
+			$result   = \WP_Superpowers\Modules\MediaLibrary\MediaReplace\Module::do_rename_file( $id, $basename );
 		} elseif ( 'regenerate' === $op ) {
-			if ( ! \WP_Superpowers\Modules\MediaLibrary\Organizer\Module::regenerate_attachment_sizes( $id ) ) {
+			if ( ! \WP_Superpowers\Modules\MediaLibrary\MediaReplace\Module::regenerate_attachment_sizes( $id ) ) {
 				return new WP_Error(
 					'regenerate_failed',
 					__( 'Could not regenerate thumbnails for this attachment.', 'wp-superpowers' ),
@@ -438,7 +510,9 @@ class MediaOrganizerController extends AbstractActionController {
 				continue;
 			}
 			$basename = basename( $url );
-			$found    = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$is_used  = false;
+
+			$found = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 				$wpdb->prepare(
 					"SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_status IN ('publish','draft','private','future') AND post_type NOT IN ('attachment','revision','nav_menu_item') AND (post_content LIKE %s OR post_content LIKE %s)",
 					'%' . $wpdb->esc_like( $url ) . '%',
@@ -446,16 +520,49 @@ class MediaOrganizerController extends AbstractActionController {
 				)
 			);
 			if ( $found > 0 ) {
-				continue;
+				$is_used = true;
 			}
-			// Also check attachment id in content / galleries via basename as soft check.
-			$found2 = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-				$wpdb->prepare(
-					"SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_status IN ('publish','draft','private','future') AND post_type NOT IN ('attachment','revision','nav_menu_item') AND post_content LIKE %s",
-					'%' . $wpdb->esc_like( $basename ) . '%'
-				)
-			);
-			if ( $found2 > 0 ) {
+
+			if ( ! $is_used ) {
+				$found2 = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$wpdb->prepare(
+						"SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_status IN ('publish','draft','private','future') AND post_type NOT IN ('attachment','revision','nav_menu_item') AND post_content LIKE %s",
+						'%' . $wpdb->esc_like( $basename ) . '%'
+					)
+				);
+				if ( $found2 > 0 ) {
+					$is_used = true;
+				}
+			}
+
+			if ( ! $is_used ) {
+				$meta_hit = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$wpdb->prepare(
+						"SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_value LIKE %s OR meta_value LIKE %s OR meta_value = %s",
+						'%' . $wpdb->esc_like( $url ) . '%',
+						'%' . $wpdb->esc_like( $basename ) . '%',
+						(string) $id
+					)
+				);
+				if ( $meta_hit > 0 ) {
+					$is_used = true;
+				}
+			}
+
+			if ( ! $is_used ) {
+				$option_hit = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$wpdb->prepare(
+						"SELECT COUNT(*) FROM {$wpdb->options} WHERE option_value LIKE %s",
+						'%' . $wpdb->esc_like( $url ) . '%'
+					)
+				);
+				if ( $option_hit > 0 ) {
+					$is_used = true;
+				}
+			}
+
+			$is_used = (bool) apply_filters( 'wp_superpowers_unused_media_is_used', $is_used, (int) $id, $url );
+			if ( $is_used ) {
 				continue;
 			}
 

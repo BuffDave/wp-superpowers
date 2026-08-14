@@ -5,6 +5,8 @@ const STORAGE_KEY = 'wp_superpowers_view';
 const DEFAULT_STATE = {
 	active: 'all',
 	openModuleId: null,
+	search: '',
+	scrollY: null,
 };
 
 export function getViewState() {
@@ -21,6 +23,11 @@ export function getViewState() {
 				typeof parsed.openModuleId === 'string'
 					? parsed.openModuleId
 					: DEFAULT_STATE.openModuleId,
+			search: typeof parsed.search === 'string' ? parsed.search : DEFAULT_STATE.search,
+			scrollY:
+				typeof parsed.scrollY === 'number' && Number.isFinite( parsed.scrollY )
+					? parsed.scrollY
+					: DEFAULT_STATE.scrollY,
 		};
 	} catch ( error ) {
 		return { ...DEFAULT_STATE };

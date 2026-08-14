@@ -38,7 +38,7 @@ class Module extends AbstractModule {
 	 * {@inheritdoc}
 	 */
 	public function description(): string {
-		return __( 'Convert HEIC, JPG, PNG, WebP, GIF, BMP, TIFF, AVIF, ICO, and SVG images to modern web formats.', 'wp-superpowers' );
+		return __( 'Convert HEIC, JPG, PNG, WebP, GIF, BMP, TIFF, AVIF, ICO, and SVG images to modern web formats privately in your browser.', 'wp-superpowers' );
 	}
 
 	/**

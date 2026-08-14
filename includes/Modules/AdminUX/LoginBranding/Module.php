@@ -60,6 +60,12 @@ class Module extends AbstractModule {
 	 */
 	public function settings_schema(): array {
 		return array(
+			'logo_source'             => array(
+				'type'    => 'string',
+				'label'   => __( 'Logo source', 'wp-superpowers' ),
+				'default' => 'custom',
+				'options' => array( 'custom', 'site_logo' ),
+			),
 			'logo_url'                => array(
 				'type'        => 'string',
 				'label'       => __( 'Logo URL', 'wp-superpowers' ),
@@ -97,6 +103,7 @@ class Module extends AbstractModule {
 				'label'       => __( 'Custom message', 'wp-superpowers' ),
 				'default'     => '',
 				'description' => __( 'Shown above the login form.', 'wp-superpowers' ),
+				'width'       => 'full',
 			),
 			'show_register_link'      => array(
 				'type'    => 'boolean',
@@ -128,8 +135,19 @@ class Module extends AbstractModule {
 	 * @since 1.0.0
 	 */
 	public function styles(): void {
-		$s      = $this->get_settings();
-		$logo   = esc_url( $s['logo_url'] ?? '' );
+		$s    = $this->get_settings();
+		$logo = '';
+		if ( 'site_logo' === ( $s['logo_source'] ?? 'custom' ) ) {
+			$logo_id = (int) get_theme_mod( 'custom_logo', 0 );
+			if ( $logo_id ) {
+				$logo = (string) wp_get_attachment_image_url( $logo_id, 'full' );
+			}
+		}
+		if ( ! $logo ) {
+			$logo = esc_url( $s['logo_url'] ?? '' );
+		} else {
+			$logo = esc_url( $logo );
+		}
 		$bg     = sanitize_hex_color( $s['background'] ?? '' );
 		$bg     = $bg ? $bg : '#f0f0f1';
 		$btn    = sanitize_hex_color( $s['button_color'] ?? '' );

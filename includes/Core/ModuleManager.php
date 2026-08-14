@@ -23,7 +23,10 @@ use WP_Superpowers\Modules\MailForms\ContactFormBuilder\Module as ContactFormBui
 use WP_Superpowers\Modules\MailForms\SmtpMailer\Module as SmtpMailer;
 use WP_Superpowers\Modules\MediaLibrary\ImageCompressor\Module as ImageCompressor;
 use WP_Superpowers\Modules\MediaLibrary\ImageConverter\Module as ImageConverter;
+use WP_Superpowers\Modules\MediaLibrary\MediaReplace\Module as MediaReplace;
+use WP_Superpowers\Modules\MediaLibrary\MissingAltText\Module as MissingAltText;
 use WP_Superpowers\Modules\MediaLibrary\Organizer\Module as MediaLibraryOrganizer;
+use WP_Superpowers\Modules\MediaLibrary\UnusedMedia\Module as UnusedMedia;
 use WP_Superpowers\Modules\Performance\DatabaseCleanup\Module as DatabaseCleanup;
 use WP_Superpowers\Modules\Performance\DisableEmbedsEmojis\Module as DisableEmbedsEmojis;
 use WP_Superpowers\Modules\Performance\HeartbeatControl\Module as HeartbeatControl;
@@ -126,6 +129,9 @@ class ModuleManager {
 			CleanDashboard::class,
 			WhiteLabel::class,
 			MediaLibraryOrganizer::class,
+			MissingAltText::class,
+			UnusedMedia::class,
+			MediaReplace::class,
 			ImageCompressor::class,
 			ImageConverter::class,
 			HeartbeatControl::class,
@@ -160,6 +166,7 @@ class ModuleManager {
 	 */
 	public function register(): void {
 		self::migrate_image_optimizer_state();
+		self::migrate_media_organizer_tools_state();
 
 		foreach ( self::module_classes() as $class ) {
 			/**
@@ -192,6 +199,32 @@ class ModuleManager {
 		}
 		unset( $state['image-optimizer'] );
 		Settings::set_modules_state( $state );
+	}
+
+	/**
+	 * Copy organizer enabled state onto the split media tool modules when missing.
+	 *
+	 * @return void
+	 */
+	private static function migrate_media_organizer_tools_state(): void {
+		$state = Settings::get_modules_state();
+		if ( ! array_key_exists( 'media-library-organizer', $state ) ) {
+			return;
+		}
+
+		$organizer_enabled = (bool) $state['media-library-organizer'];
+		$changed           = false;
+		foreach ( array( 'missing-alt-text', 'unused-media', 'media-replace' ) as $module_id ) {
+			if ( array_key_exists( $module_id, $state ) ) {
+				continue;
+			}
+			$state[ $module_id ] = $organizer_enabled;
+			$changed             = true;
+		}
+
+		if ( $changed ) {
+			Settings::set_modules_state( $state );
+		}
 	}
 
 	/**
@@ -268,13 +301,14 @@ class ModuleManager {
 		$settings = array_merge( $defaults, Settings::get_module_settings( $module->id() ) );
 
 		return array(
-			'id'          => $module->id(),
-			'name'        => $module->name(),
-			'description' => $module->description(),
-			'category'    => $module->category(),
-			'enabled'     => Settings::is_module_enabled( $module->id(), $module->default_enabled() ),
-			'settings'    => $settings,
-			'schema'      => $schema,
+			'id'            => $module->id(),
+			'name'          => $module->name(),
+			'description'   => $module->description(),
+			'category'      => $module->category(),
+			'enabled'       => Settings::is_module_enabled( $module->id(), $module->default_enabled() ),
+			'settings'      => $settings,
+			'schema'        => $schema,
+			'compatibility' => $module->compatibility_notices(),
 		);
 	}
 

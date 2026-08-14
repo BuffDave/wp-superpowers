@@ -34,9 +34,9 @@ export default function RedirectsPanel() {
 	return (
 		<div className="wps-panel">
 			{ rows.map( ( row, index ) => <div className="wps-row" key={ index }>
-				<TextControl label={ __( 'From path', 'wp-superpowers' ) } value={ row.from || '' } onChange={ ( value ) => updateRow( index, 'from', value ) } placeholder="/old-page" __nextHasNoMarginBottom />
-				<TextControl label={ __( 'To URL', 'wp-superpowers' ) } value={ row.to || '' } onChange={ ( value ) => updateRow( index, 'to', value ) } placeholder="https://example.com/new" __nextHasNoMarginBottom />
-				<SelectControl label={ __( 'Status', 'wp-superpowers' ) } value={ String( row.status || 301 ) } options={ [ 301, 302, 307, 308 ].map( ( status ) => ( { label: String( status ), value: String( status ) } ) ) } onChange={ ( value ) => updateRow( index, 'status', Number.parseInt( value, 10 ) ) } __nextHasNoMarginBottom />
+				<TextControl label={ __( 'From path', 'wp-superpowers' ) } value={ row.from || '' } onChange={ ( value ) => updateRow( index, 'from', value ) } placeholder="/old-page" __nextHasNoMarginBottom __next40pxDefaultSize />
+				<TextControl label={ __( 'To URL', 'wp-superpowers' ) } value={ row.to || '' } onChange={ ( value ) => updateRow( index, 'to', value ) } placeholder="https://example.com/new" __nextHasNoMarginBottom __next40pxDefaultSize />
+				<SelectControl label={ __( 'Status', 'wp-superpowers' ) } value={ String( row.status || 301 ) } options={ [ 301, 302, 307, 308 ].map( ( status ) => ( { label: String( status ), value: String( status ) } ) ) } onChange={ ( value ) => updateRow( index, 'status', Number.parseInt( value, 10 ) ) } __nextHasNoMarginBottom __next40pxDefaultSize />
 				<Button isDestructive variant="tertiary" onClick={ () => setRows( rows.filter( ( _, rowIndex ) => rowIndex !== index ) ) }>{ __( 'Remove', 'wp-superpowers' ) }</Button>
 			</div> ) }
 			<StickyFooter className="wps-actions wps-panel__footer">

@@ -166,12 +166,14 @@ class ImageOptimizerController extends AbstractRestController {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function commit_image( $request ) {
-		$nonce     = sanitize_text_field( (string) $request->get_header( 'X-WP-Nonce' ) );
-		$id        = absint( $request->get_param( 'id' ) );
-		$operation = sanitize_key( (string) $request->get_param( 'operation' ) );
-		$mode      = sanitize_key( (string) $request->get_param( 'mode' ) );
-		$files     = $request->get_file_params();
-		$file      = $files['file'] ?? null;
+		$nonce       = sanitize_text_field( (string) $request->get_header( 'X-WP-Nonce' ) );
+		$id          = absint( $request->get_param( 'id' ) );
+		$operation   = sanitize_key( (string) $request->get_param( 'operation' ) );
+		$mode        = sanitize_key( (string) $request->get_param( 'mode' ) );
+		$server_side = rest_sanitize_boolean( $request->get_param( 'server_side' ) );
+		$quality     = absint( $request->get_param( 'quality' ) );
+		$files       = $request->get_file_params();
+		$file        = $files['file'] ?? null;
 
 		if ( ! wp_verify_nonce( $nonce, 'wp_rest' ) ) {
 			return new WP_Error( 'invalid_nonce', __( 'The security check failed. Refresh the page and try again.', 'wp-superpowers' ), array( 'status' => 403 ) );
@@ -188,6 +190,16 @@ class ImageOptimizerController extends AbstractRestController {
 		if ( 'replace' === $mode && ! current_user_can( 'delete_post', $id ) ) {
 			return new WP_Error( 'replace_forbidden', __( 'You cannot replace this attachment.', 'wp-superpowers' ), array( 'status' => 403 ) );
 		}
+
+		if ( $server_side && 'compress' === $operation ) {
+			$result = ImageProcessor::compress_server_side( $id, $mode, $quality ? $quality : 82 );
+			if ( is_wp_error( $result ) ) {
+				$result->add_data( array( 'status' => 400 ) );
+				return $result;
+			}
+			return new WP_REST_Response( $result, 200 );
+		}
+
 		if ( ! is_array( $file ) || empty( $file['tmp_name'] ) || ! isset( $file['error'] ) || UPLOAD_ERR_OK !== (int) $file['error'] || ! is_uploaded_file( $file['tmp_name'] ) ) {
 			return new WP_Error( 'invalid_upload', __( 'The processed image upload is missing or invalid.', 'wp-superpowers' ), array( 'status' => 400 ) );
 		}

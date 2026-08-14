@@ -61,6 +61,7 @@ class Module extends AbstractModule {
 					__( 'Managed with WP Superpowers for %s', 'wp-superpowers' ),
 					get_bloginfo( 'name' )
 				),
+				'width'   => 'full',
 			),
 			'howdy_text'   => array(
 				'type'        => 'string',

@@ -30,16 +30,16 @@ export default function CptPanel() {
 		<div className="wps-panel">
 			{ cpts.map( ( cpt, index ) => <div className="wps-snippet" key={ cpt.slug || index }>
 				<div className="wps-row">
-					<TextControl label={ __( 'Slug', 'wp-superpowers' ) } value={ cpt.slug || '' } onChange={ ( value ) => updateItem( index, 'slug', value ) } __nextHasNoMarginBottom />
-					<TextControl label={ __( 'Plural label', 'wp-superpowers' ) } value={ cpt.label || '' } onChange={ ( value ) => updateItem( index, 'label', value ) } __nextHasNoMarginBottom />
-					<TextControl label={ __( 'Singular label', 'wp-superpowers' ) } value={ cpt.singular || '' } onChange={ ( value ) => updateItem( index, 'singular', value ) } __nextHasNoMarginBottom />
+					<TextControl label={ __( 'Slug', 'wp-superpowers' ) } value={ cpt.slug || '' } onChange={ ( value ) => updateItem( index, 'slug', value ) } __nextHasNoMarginBottom __next40pxDefaultSize />
+					<TextControl label={ __( 'Plural label', 'wp-superpowers' ) } value={ cpt.label || '' } onChange={ ( value ) => updateItem( index, 'label', value ) } __nextHasNoMarginBottom __next40pxDefaultSize />
+					<TextControl label={ __( 'Singular label', 'wp-superpowers' ) } value={ cpt.singular || '' } onChange={ ( value ) => updateItem( index, 'singular', value ) } __nextHasNoMarginBottom __next40pxDefaultSize />
 				</div>
 				<div className="wps-row">
 					<ToggleControl label={ __( 'Public', 'wp-superpowers' ) } checked={ !! cpt.public } onChange={ ( value ) => updateItem( index, 'public', value ) } __nextHasNoMarginBottom />
 					<ToggleControl label={ __( 'Has archive', 'wp-superpowers' ) } checked={ !! cpt.has_archive } onChange={ ( value ) => updateItem( index, 'has_archive', value ) } __nextHasNoMarginBottom />
 					<ToggleControl label={ __( 'Show in REST', 'wp-superpowers' ) } checked={ !! cpt.show_in_rest } onChange={ ( value ) => updateItem( index, 'show_in_rest', value ) } __nextHasNoMarginBottom />
 				</div>
-				<TextControl label={ __( 'Menu icon (dashicon)', 'wp-superpowers' ) } value={ cpt.menu_icon || '' } onChange={ ( value ) => updateItem( index, 'menu_icon', value ) } __nextHasNoMarginBottom />
+				<TextControl label={ __( 'Menu icon (dashicon)', 'wp-superpowers' ) } value={ cpt.menu_icon || '' } onChange={ ( value ) => updateItem( index, 'menu_icon', value ) } __nextHasNoMarginBottom __next40pxDefaultSize />
 				<Button isDestructive variant="tertiary" onClick={ () => removeItem( index ) }>{ __( 'Remove', 'wp-superpowers' ) }</Button>
 			</div> ) }
 			<StickyFooter className="wps-actions wps-panel__footer">

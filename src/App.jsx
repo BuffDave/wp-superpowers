@@ -1,7 +1,7 @@
 /**
  * Main Superpowers dashboard app — sidebar + main panel layout.
  */
-import { useEffect, useMemo, useState } from '@wordpress/element';
+import { useEffect, useLayoutEffect, useMemo, useState } from '@wordpress/element';
 import { Spinner, Notice, TextControl } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { fetchModules } from './api/modules';
@@ -16,7 +16,7 @@ export default function App() {
 	const [ modules, setModules ] = useState( [] );
 	const [ categories, setCategories ] = useState( config.categories || {} );
 	const [ active, setActive ] = useState( initialView.active );
-	const [ search, setSearch ] = useState( '' );
+	const [ search, setSearch ] = useState( initialView.search );
 	const [ loading, setLoading ] = useState( true );
 	const [ error, setError ] = useState( null );
 
@@ -34,6 +34,18 @@ export default function App() {
 			.finally( () => setLoading( false ) );
 	}, [] );
 
+	useLayoutEffect( () => {
+		if ( loading ) {
+			return;
+		}
+
+		const y = initialView.scrollY;
+		if ( typeof y === 'number' && y > 0 ) {
+			window.scrollTo( 0, y );
+			setViewState( { scrollY: null } );
+		}
+	}, [ loading, initialView.scrollY ] );
+
 	const onUpdated = ( updated ) => {
 		setModules( ( prev ) =>
 			prev.map( ( m ) => ( m.id === updated.id ? { ...m, ...updated } : m ) )
@@ -43,6 +55,11 @@ export default function App() {
 	const changeCategory = ( next ) => {
 		setActive( next );
 		setViewState( { active: next } );
+	};
+
+	const changeSearch = ( next ) => {
+		setSearch( next );
+		setViewState( { search: next } );
 	};
 
 	const { counts, enabledCounts } = useMemo( () => {
@@ -182,7 +199,7 @@ export default function App() {
 									hideLabelFromVision
 									placeholder={ __( 'Search modules…', 'wp-superpowers' ) }
 									value={ search }
-									onChange={ setSearch }
+									onChange={ changeSearch }
 									__nextHasNoMarginBottom
 									__next40pxDefaultSize
 								/>

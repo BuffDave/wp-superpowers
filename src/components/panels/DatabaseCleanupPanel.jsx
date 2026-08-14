@@ -19,7 +19,6 @@ export default function DatabaseCleanupPanel() {
 
 	return (
 		<div className="wps-panel">
-			<p>{ __( 'Remove revisions, trashed posts, spam comments, expired transients, and orphaned post meta.', 'wp-superpowers' ) }</p>
 			<Button variant="primary" onClick={ cleanup } disabled={ busy } isBusy={ busy }>{ __( 'Run cleanup', 'wp-superpowers' ) }</Button>
 			<NoticeBanner notice={ notice } onRemove={ dismissNotice } />
 			{ result && <ul className="wps-stats">

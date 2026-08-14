@@ -7,13 +7,16 @@ import FieldGroupsPanel from './FieldGroupsPanel';
 import ImageCompressorPanel from './ImageCompressorPanel';
 import ImageConverterPanel from './ImageConverterPanel';
 import MediaOrganizerPanel from './MediaOrganizerPanel';
+import MediaReplacePanel from './MediaReplacePanel';
 import MenuEditorPanel from './MenuEditorPanel';
+import MissingAltTextPanel from './MissingAltTextPanel';
 import NotFoundPanel from './NotFoundPanel';
 import RedirectsPanel from './RedirectsPanel';
 import RestRoutesPanel from './RestRoutesPanel';
 import RolesPanel from './RolesPanel';
 import SmtpTestPanel from './SmtpTestPanel';
 import SnippetsPanel from './SnippetsPanel';
+import UnusedMediaPanel from './UnusedMediaPanel';
 
 export const ACTION_PANELS = {
 	'database-cleanup': DatabaseCleanupPanel,
@@ -27,6 +30,9 @@ export const ACTION_PANELS = {
 	'image-compressor': ImageCompressorPanel,
 	'image-converter': ImageConverterPanel,
 	'media-library-organizer': MediaOrganizerPanel,
+	'missing-alt-text': MissingAltTextPanel,
+	'unused-media': UnusedMediaPanel,
+	'media-replace': MediaReplacePanel,
 	'custom-fields-builder': FieldGroupsPanel,
 	'smtp-mailer': SmtpTestPanel,
 	'contact-form-builder': ContactFormsPanel,

@@ -53,28 +53,47 @@ class Module extends AbstractModule {
 	 */
 	public function settings_schema(): array {
 		return array(
-			'enabled'    => array(
+			'enabled'      => array(
 				'type'        => 'boolean',
 				'label'       => __( 'Enable maintenance page', 'wp-superpowers' ),
 				'default'     => false,
 				'description' => __( 'Logged-in administrators always bypass the page.', 'wp-superpowers' ),
 			),
-			'title'      => array(
+			'page_source'  => array(
+				'type'    => 'string',
+				'label'   => __( 'Page source', 'wp-superpowers' ),
+				'default' => 'builtin',
+				'options' => array( 'builtin', 'page', 'url' ),
+			),
+			'page_id'      => array(
+				'type'        => 'page',
+				'label'       => __( 'Maintenance page', 'wp-superpowers' ),
+				'default'     => 0,
+				'description' => __( 'Published page to show visitors when Page source is "page".', 'wp-superpowers' ),
+			),
+			'external_url' => array(
+				'type'        => 'url',
+				'label'       => __( 'External URL', 'wp-superpowers' ),
+				'default'     => '',
+				'description' => __( 'Hosted landing page when Page source is "url".', 'wp-superpowers' ),
+			),
+			'title'        => array(
 				'type'    => 'string',
 				'label'   => __( 'Page title', 'wp-superpowers' ),
 				'default' => __( 'Coming Soon', 'wp-superpowers' ),
 			),
-			'message'    => array(
+			'message'      => array(
 				'type'    => 'string',
 				'label'   => __( 'Message', 'wp-superpowers' ),
 				'default' => __( 'We are polishing something great. Please check back soon.', 'wp-superpowers' ),
+				'width'   => 'full',
 			),
-			'bg_color'   => array(
+			'bg_color'     => array(
 				'type'    => 'string',
 				'label'   => __( 'Background color', 'wp-superpowers' ),
 				'default' => '#0f172a',
 			),
-			'text_color' => array(
+			'text_color'   => array(
 				'type'    => 'string',
 				'label'   => __( 'Text color', 'wp-superpowers' ),
 				'default' => '#f8fafc',
@@ -100,23 +119,55 @@ class Module extends AbstractModule {
 		if ( empty( $s['enabled'] ) ) {
 			return;
 		}
-		if ( is_user_logged_in() && current_user_can( 'manage_options' ) ) {
+
+		$bypass = is_user_logged_in() && current_user_can( 'manage_options' );
+		$bypass = (bool) apply_filters( 'wp_superpowers_maintenance_mode_bypass', $bypass );
+		if ( $bypass ) {
 			return;
 		}
 		if ( is_admin() ) {
 			return;
 		}
 
-		$status = 503;
 		nocache_headers();
-		status_header( $status );
+		status_header( 503 );
 		header( 'Retry-After: 3600' );
 
-		$title_raw   = (string) ( $s['title'] ?? __( 'Coming Soon', 'wp-superpowers' ) );
-		$message_raw = (string) ( $s['message'] ?? '' );
-		$bg          = sanitize_hex_color( $s['bg_color'] ?? '' );
+		$source = sanitize_key( (string) ( $s['page_source'] ?? 'builtin' ) );
+
+		if ( 'url' === $source ) {
+			$url = esc_url_raw( (string) ( $s['external_url'] ?? '' ) );
+			if ( $url ) {
+				wp_safe_redirect( $url, 302 );
+				exit;
+			}
+		}
+
+		if ( 'page' === $source ) {
+			$page_id = absint( $s['page_id'] ?? 0 );
+			$post    = $page_id ? get_post( $page_id ) : null;
+			if ( $post && 'publish' === $post->post_status && in_array( $post->post_type, array( 'page', 'post' ), true ) ) {
+				$this->render_page( $post );
+				exit;
+			}
+		}
+
+		$this->render_builtin( $s );
+		exit;
+	}
+
+	/**
+	 * Output the built-in maintenance template.
+	 *
+	 * @param array<string, mixed> $settings Module settings.
+	 * @return void
+	 */
+	private function render_builtin( array $settings ): void {
+		$title_raw   = (string) ( $settings['title'] ?? __( 'Coming Soon', 'wp-superpowers' ) );
+		$message_raw = (string) ( $settings['message'] ?? '' );
+		$bg          = sanitize_hex_color( $settings['bg_color'] ?? '' );
 		$bg          = $bg ? $bg : '#0f172a';
-		$fg          = sanitize_hex_color( $s['text_color'] ?? '' );
+		$fg          = sanitize_hex_color( $settings['text_color'] ?? '' );
 		$fg          = $fg ? $fg : '#f8fafc';
 
 		$css = '*,*::before,*::after{box-sizing:border-box}'
@@ -130,6 +181,29 @@ class Module extends AbstractModule {
 		echo '<meta name="robots" content="noindex,nofollow"><title>' . esc_html( $title_raw ) . '</title>';
 		echo '<style>' . $css . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- colors escaped via esc_attr above.
 		echo '</head><body><div class="wps-maintenance"><h1>' . esc_html( $title_raw ) . '</h1><p>' . esc_html( $message_raw ) . '</p></div></body></html>';
-		exit;
+	}
+
+	/**
+	 * Output a WordPress page as the maintenance screen.
+	 *
+	 * @param \WP_Post $post Published page or post.
+	 * @return void
+	 */
+	private function render_page( $post ): void {
+		$title = get_the_title( $post );
+		setup_postdata( $post );
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- intentional use of core the_content filter.
+		$content = apply_filters( 'the_content', $post->post_content );
+		wp_reset_postdata();
+
+		echo '<!DOCTYPE html><html ' . get_language_attributes() . '><head>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_language_attributes() is escaped by WordPress core.
+		echo '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">';
+		echo '<meta name="robots" content="noindex,nofollow">';
+		echo '<title>' . esc_html( $title ) . '</title>';
+		wp_head();
+		echo '</head><body class="wps-maintenance-page">';
+		echo '<div class="wps-maintenance-page__content">' . $content . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- filtered through the_content.
+		wp_footer();
+		echo '</body></html>';
 	}
 }

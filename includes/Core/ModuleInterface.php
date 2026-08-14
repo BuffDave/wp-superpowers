@@ -74,4 +74,12 @@ interface ModuleInterface {
 	 * @since 1.0.0
 	 */
 	public function boot(): void;
+
+	/**
+	 * Optional compatibility notices for the dashboard (informational only).
+	 *
+	 * @return array<int, array{type: string, message: string}>
+	 * @since 1.1.0
+	 */
+	public function compatibility_notices(): array;
 }

@@ -12,6 +12,7 @@ use WP_REST_Request;
 use WP_REST_Response;
 use WP_REST_Server;
 use WP_Superpowers\Core\OptionsStore;
+use WP_Superpowers\Core\Settings;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -51,6 +52,12 @@ class SeoUtilityController extends AbstractActionController {
 				'path'     => '/actions/404-log',
 				'methods'  => WP_REST_Server::DELETABLE,
 				'callback' => 'clear_404_log',
+				'module'   => '404-monitor',
+			),
+			array(
+				'path'     => '/actions/404-to-redirect',
+				'methods'  => WP_REST_Server::CREATABLE,
+				'callback' => 'create_404_redirect',
 				'module'   => '404-monitor',
 			),
 			array(
@@ -125,6 +132,44 @@ class SeoUtilityController extends AbstractActionController {
 	public function clear_404_log( $request ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
 		OptionsStore::set_array( OptionsStore::NOT_FOUND_LOG, array() );
 		return new WP_REST_Response( array( 'log' => array() ), 200 );
+	}
+
+	/**
+	 * Create a redirect rule from a logged 404 URL.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function create_404_redirect( $request ) {
+		$redirect_module = $this->modules->get( 'redirect-manager' );
+		if (
+			! $redirect_module
+			|| ! Settings::is_module_enabled( 'redirect-manager', $redirect_module->default_enabled() )
+		) {
+			return new WP_Error( 'redirect_disabled', __( 'Enable Redirect Manager to create redirects from 404s.', 'wp-superpowers' ), array( 'status' => 400 ) );
+		}
+
+		$from = sanitize_text_field( (string) $request->get_param( 'from' ) );
+		$to   = esc_url_raw( (string) $request->get_param( 'to' ) );
+		if ( ! $from || ! $to ) {
+			return new WP_Error( 'invalid', __( 'Both source path and destination URL are required.', 'wp-superpowers' ), array( 'status' => 400 ) );
+		}
+
+		$path = (string) wp_parse_url( $from, PHP_URL_PATH );
+		if ( ! $path ) {
+			$path = '/' . ltrim( $from, '/' );
+		}
+		$from_url = home_url( untrailingslashit( $path ) === '' ? '/' : untrailingslashit( $path ) );
+
+		$redirects   = OptionsStore::get_array( OptionsStore::REDIRECTS );
+		$redirects[] = array(
+			'from'   => $from_url,
+			'to'     => $to,
+			'status' => 301,
+		);
+		OptionsStore::set_array( OptionsStore::REDIRECTS, $redirects );
+
+		return new WP_REST_Response( array( 'redirects' => $redirects ), 200 );
 	}
 
 	/**

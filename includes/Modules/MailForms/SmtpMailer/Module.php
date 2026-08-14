@@ -8,6 +8,7 @@
 namespace WP_Superpowers\Modules\MailForms\SmtpMailer;
 
 use WP_Superpowers\Core\AbstractModule;
+use WP_Superpowers\Core\PluginCompatibility;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -89,6 +90,21 @@ class Module extends AbstractModule {
 				'label'   => __( 'From name', 'wp-superpowers' ),
 				'default' => '',
 			),
+		);
+	}
+
+	/**
+	 * {@inheritdoc}
+	 */
+	public function compatibility_notices(): array {
+		return PluginCompatibility::warning_if_any(
+			array(
+				'wp-mail-smtp/wp_mail_smtp.php',
+				'fluent-smtp/fluent-smtp.php',
+				'post-smtp/postman-smtp.php',
+				'easy-wp-smtp/easy-wp-smtp.php',
+			),
+			__( 'Another SMTP plugin is active and may also configure mail delivery.', 'wp-superpowers' )
 		);
 	}
 

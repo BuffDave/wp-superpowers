@@ -55,8 +55,40 @@ class Module extends AbstractModule {
 	 * {@inheritdoc}
 	 */
 	public function boot(): void {
+		add_action( 'init', array( $this, 'register_rest_meta' ), 20 );
 		add_action( 'add_meta_boxes', array( $this, 'register_metaboxes' ) );
 		add_action( 'save_post', array( $this, 'save_fields' ), 10, 2 );
+	}
+
+	/**
+	 * Register post meta for REST / block editor exposure.
+	 *
+	 * @return void
+	 */
+	public function register_rest_meta(): void {
+		foreach ( self::get_groups() as $group ) {
+			$types  = is_array( $group['post_types'] ?? null ) ? $group['post_types'] : array( 'post' );
+			$fields = is_array( $group['fields'] ?? null ) ? $group['fields'] : array();
+			foreach ( $fields as $field ) {
+				$key = sanitize_key( $field['key'] ?? '' );
+				if ( ! $key ) {
+					continue;
+				}
+				$meta_key = self::meta_key( $key );
+				$type     = sanitize_key( $field['type'] ?? 'text' );
+				$schema   = array(
+					'type'          => 'number' === $type ? 'number' : 'string',
+					'single'        => true,
+					'show_in_rest'  => true,
+					'auth_callback' => static function ( $allowed, $meta_key_arg, $post_id ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
+						return current_user_can( 'edit_post', $post_id );
+					},
+				);
+				foreach ( $types as $post_type ) {
+					register_post_meta( sanitize_key( $post_type ), $meta_key, $schema );
+				}
+			}
+		}
 	}
 
 	/**

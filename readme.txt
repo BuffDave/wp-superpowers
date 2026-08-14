@@ -4,7 +4,7 @@ Tags: modular, performance, security, developer, media
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.1.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -61,6 +61,16 @@ No. It exports posts/pages and Superpowers options as JSON. Use a dedicated back
 Open an issue at https://github.com/BuffDave/wp-superpowers/issues.
 
 == Changelog ==
+
+= 1.1.3 =
+* Preserve dashboard search and scroll position when toggling modules on or off.
+* Maintenance Mode can use a built-in page, a WordPress page you designed, or an external URL.
+* XML Sitemap can coexist with WordPress core sitemaps or publish a flat Superpowers sitemap.
+* Unused Media scan now checks post meta and options; database cleanup supports selective tasks and expired-only transients.
+* 404 Monitor can create redirects into Redirect Manager; Login Branding can use the site logo.
+* Custom fields register meta for REST/block editor; image compress adds an optional server-side fallback.
+* Informational compatibility notices when overlapping SMTP, hide-login, or SEO plugins are active.
+* Split Media Library tools into focused modules (missing alt text, unused media, media replace).
 
 = 1.1.0 =
 * Split REST actions, dashboard panels, and Media Organizer tools into focused components.

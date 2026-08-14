@@ -8,6 +8,7 @@
 namespace WP_Superpowers\Modules\Security\CustomLoginUrl;
 
 use WP_Superpowers\Core\AbstractModule;
+use WP_Superpowers\Core\PluginCompatibility;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -59,6 +60,19 @@ class Module extends AbstractModule {
 				'default'     => 'access',
 				'description' => __( 'Your login URL will be /your-slug/ (avoid common words).', 'wp-superpowers' ),
 			),
+		);
+	}
+
+	/**
+	 * {@inheritdoc}
+	 */
+	public function compatibility_notices(): array {
+		return PluginCompatibility::warning_if_any(
+			array(
+				'wps-hide-login/wps-hide-login.php',
+				'better-wp-security/better-wp-security.php',
+			),
+			__( 'Another plugin may also rewrite the login URL. Only one hide-login solution should be active.', 'wp-superpowers' )
 		);
 	}
 

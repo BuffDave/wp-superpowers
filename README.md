@@ -11,19 +11,21 @@ needs and manage them from a searchable React-powered dashboard.
 
 - **Developer tools:** Debug Bar, Error Log Viewer, REST API Inspector, and Code
   Snippets.
-- **Admin and client experience:** Menu Editor, Login Branding, Clean Dashboard,
-  and White Label controls.
-- **Media library:** folders, missing alt-text checks, unused-media cleanup, and
-  replace-in-place workflows.
-- **Performance:** Heartbeat Control, disabled embeds and emojis, database
-  cleanup, and image lazy loading.
+- **Admin and client experience:** Menu Editor, Login Branding (custom or site
+  logo), Clean Dashboard, and White Label controls.
+- **Media library:** folders in Media Library; missing alt text, unused media
+  (deeper scan of post meta and options), replace/rename/regenerate, browser-side
+  image compression with optional server-side fallback, and image conversion.
+- **Performance:** Heartbeat Control, disabled embeds and emojis, selective
+  database cleanup (including expired transients), and core-aware image lazy loading.
 - **Security:** XML-RPC controls, login limiting, hardening toggles, custom login
   URLs, two-factor authentication, and role editing.
 - **Content and editor tools:** quick custom post types, a meta inspector,
-  custom fields, and post duplication.
+  custom fields (REST-exposed meta), and post duplication.
 - **Mail and forms:** SMTP delivery and a contact form builder.
-- **SEO and utilities:** redirect management, 404 monitoring, maintenance mode,
-  XML sitemaps, and content/settings export.
+- **SEO and utilities:** redirect management, 404 monitoring with one-click
+  redirect creation, maintenance mode (built-in page, WordPress page, or external
+  URL), WordPress core or flat XML sitemaps, and content/settings export.
 
 Disabled modules do not register their runtime hooks, so each site can keep its
 active feature set focused.

@@ -56,6 +56,7 @@ if ( config ) {
 		isListMode,
 		state,
 	} );
+
 	const fileTools = initFileTools( {
 		api,
 		assign: folders.assign,
@@ -64,6 +65,7 @@ if ( config ) {
 		folderOptions: folders.folderOptions,
 		state,
 	} );
+
 	const dragDrop = initDragDrop( {
 		assign: folders.assign,
 		getSelectedIds,

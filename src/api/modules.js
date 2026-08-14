@@ -67,6 +67,14 @@ export function clear404Log() {
 	} );
 }
 
+export function create404Redirect( { from, to } ) {
+	return apiFetch( {
+		path: `${ ROOT }/actions/404-to-redirect`,
+		method: 'POST',
+		data: { from, to },
+	} );
+}
+
 export function fetchSnippets() {
 	return apiFetch( { path: `${ ROOT }/actions/snippets` } );
 }
@@ -123,6 +131,41 @@ export function deleteMediaUnused( id ) {
 	return apiFetch( {
 		path: `${ ROOT }/actions/media-unused?id=${ id }`,
 		method: 'DELETE',
+	} );
+}
+
+export function fetchMediaReplaceLibrary( { page = 1, search = '' } = {} ) {
+	const query = new URLSearchParams( {
+		page: String( page ),
+		per_page: '12',
+		search,
+	} );
+	return apiFetch( {
+		path: `${ ROOT }/actions/media-replace/library?${ query.toString() }`,
+	} );
+}
+
+export function saveMediaFile( { id, op, file, basename } ) {
+	if ( 'replace' === op ) {
+		const body = new FormData();
+		body.append( 'id', String( id ) );
+		body.append( 'op', 'replace' );
+		body.append( 'file', file );
+		return apiFetch( {
+			path: `${ ROOT }/actions/media-file`,
+			method: 'POST',
+			body,
+		} );
+	}
+
+	return apiFetch( {
+		path: `${ ROOT }/actions/media-file`,
+		method: 'POST',
+		data: {
+			id,
+			op,
+			...( undefined !== basename ? { basename } : {} ),
+		},
 	} );
 }
 

@@ -78,9 +78,9 @@ export default function ContactFormsPanel() {
 								</Button>
 							</div>
 							<div className="wps-row">
-								<TextControl label={ __( 'Label', 'wp-superpowers' ) } value={ form.label || '' } onChange={ ( value ) => updateForm( index, 'label', value ) } __nextHasNoMarginBottom />
-								<TextControl label={ __( 'Form ID', 'wp-superpowers' ) } help={ __( 'Used in the shortcode.', 'wp-superpowers' ) } value={ form.id || '' } onChange={ ( value ) => updateForm( index, 'id', value ) } __nextHasNoMarginBottom />
-								<TextControl label={ __( 'Recipient email', 'wp-superpowers' ) } value={ form.recipient || '' } onChange={ ( value ) => updateForm( index, 'recipient', value ) } __nextHasNoMarginBottom />
+								<TextControl label={ __( 'Label', 'wp-superpowers' ) } value={ form.label || '' } onChange={ ( value ) => updateForm( index, 'label', value ) } __nextHasNoMarginBottom __next40pxDefaultSize />
+								<TextControl label={ __( 'Form ID', 'wp-superpowers' ) } help={ __( 'Used in the shortcode.', 'wp-superpowers' ) } value={ form.id || '' } onChange={ ( value ) => updateForm( index, 'id', value ) } __nextHasNoMarginBottom __next40pxDefaultSize />
+								<TextControl label={ __( 'Recipient email', 'wp-superpowers' ) } value={ form.recipient || '' } onChange={ ( value ) => updateForm( index, 'recipient', value ) } __nextHasNoMarginBottom __next40pxDefaultSize />
 							</div>
 						</div> ) }
 						<StickyFooter className="wps-actions wps-panel__footer">

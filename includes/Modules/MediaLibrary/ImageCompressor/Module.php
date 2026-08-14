@@ -38,7 +38,7 @@ class Module extends AbstractModule {
 	 * {@inheritdoc}
 	 */
 	public function description(): string {
-		return __( 'Compress JPEG, PNG, WebP, GIF, and SVG images privately in your browser.', 'wp-superpowers' );
+		return __( 'Compress JPEG, PNG, WebP, GIF, and SVG images privately in your browser without changing their format.', 'wp-superpowers' );
 	}
 
 	/**
