@@ -2781,6 +2781,54 @@
   function isFullWidth(key, field) {
     return "boolean" === field.type || "full" === field.width || FULL_WIDTH_KEYS.has(key);
   }
+  function getFieldValue(key, schema, settings) {
+    const field = schema[key];
+    if (!field) {
+      return void 0;
+    }
+    if (Object.prototype.hasOwnProperty.call(settings, key)) {
+      return settings[key];
+    }
+    return field.default;
+  }
+  function matchesCondition(condition, schema, settings) {
+    if (!condition || "object" !== typeof condition) {
+      return true;
+    }
+    if (Array.isArray(condition.any)) {
+      return condition.any.some((item) => matchesCondition(item, schema, settings));
+    }
+    const { field, value } = condition;
+    if (!field) {
+      return true;
+    }
+    const current = getFieldValue(field, schema, settings);
+    if (Array.isArray(value)) {
+      return value.includes(current);
+    }
+    return current === value;
+  }
+  function isVisible(field, schema, settings) {
+    if (!field.show_if) {
+      return true;
+    }
+    return matchesCondition(field.show_if, schema, settings);
+  }
+  function normalizeOptions(options) {
+    if (!options) {
+      return [];
+    }
+    if (Array.isArray(options)) {
+      return options.map((option) => ({
+        label: String(option),
+        value: option
+      }));
+    }
+    return Object.entries(options).map(([value, label]) => ({
+      label: String(label),
+      value
+    }));
+  }
   function PageSelectControl({ field, value, onChange }) {
     const [pages, setPages] = (0, import_element.useState)([]);
     const [loading, setLoading] = (0, import_element.useState)(true);
@@ -2831,11 +2879,33 @@
       }
     );
   }
+  function ColorControl({ field, value, onChange }) {
+    var _a;
+    const current = (_a = value != null ? value : field.default) != null ? _a : "";
+    return /* @__PURE__ */ wp.element.createElement("div", { className: "wps-color-field" }, /* @__PURE__ */ wp.element.createElement("label", { className: "components-base-control__label" }, field.label), /* @__PURE__ */ wp.element.createElement("div", { className: "wps-color-field__row" }, /* @__PURE__ */ wp.element.createElement(
+      "input",
+      {
+        type: "color",
+        className: "wps-color-field__swatch",
+        value: current || "#000000",
+        onChange: (event) => onChange(event.target.value)
+      }
+    ), /* @__PURE__ */ wp.element.createElement(
+      import_components2.TextControl,
+      {
+        value: current,
+        help: field.description,
+        __nextHasNoMarginBottom: true,
+        __next40pxDefaultSize: true,
+        onChange
+      }
+    )));
+  }
   function SettingsFields({ schema, settings, onChange }) {
     if (!schema || !Object.keys(schema).length) {
       return null;
     }
-    return /* @__PURE__ */ wp.element.createElement("div", { className: "wps-settings" }, Object.entries(schema).map(([key, field]) => {
+    return /* @__PURE__ */ wp.element.createElement("div", { className: "wps-settings" }, Object.entries(schema).filter(([, field]) => isVisible(field, schema, settings)).map(([key, field]) => {
       var _a;
       const value = (_a = settings[key]) != null ? _a : field.default;
       const common = {
@@ -2885,16 +2955,34 @@
             onChange: (next) => onChange(key, next)
           }
         );
+      } else if ("color" === field.type) {
+        control = /* @__PURE__ */ wp.element.createElement(
+          ColorControl,
+          {
+            field,
+            value,
+            onChange: (next) => onChange(key, next)
+          }
+        );
+      } else if ("password" === field.type) {
+        control = /* @__PURE__ */ wp.element.createElement(
+          import_components2.TextControl,
+          {
+            ...common,
+            type: "password",
+            autoComplete: "new-password",
+            value: value != null ? value : "",
+            __next40pxDefaultSize: true,
+            onChange: (next) => onChange(key, next)
+          }
+        );
       } else if (field.options) {
         control = /* @__PURE__ */ wp.element.createElement(
           import_components2.SelectControl,
           {
             ...common,
             value,
-            options: field.options.map((option) => ({
-              label: String(option),
-              value: option
-            })),
+            options: normalizeOptions(field.options),
             __next40pxDefaultSize: true,
             onChange: (next) => onChange(key, next)
           }

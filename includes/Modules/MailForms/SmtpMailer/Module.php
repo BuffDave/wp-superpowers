@@ -68,7 +68,11 @@ class Module extends AbstractModule {
 				'type'    => 'string',
 				'label'   => __( 'Encryption', 'wp-superpowers' ),
 				'default' => 'tls',
-				'options' => array( 'none', 'ssl', 'tls' ),
+				'options' => array(
+					'none' => __( 'None', 'wp-superpowers' ),
+					'ssl'  => __( 'SSL', 'wp-superpowers' ),
+					'tls'  => __( 'TLS', 'wp-superpowers' ),
+				),
 			),
 			'username'   => array(
 				'type'    => 'string',
@@ -76,7 +80,7 @@ class Module extends AbstractModule {
 				'default' => '',
 			),
 			'password'   => array(
-				'type'    => 'string',
+				'type'    => 'password',
 				'label'   => __( 'Password', 'wp-superpowers' ),
 				'default' => '',
 			),

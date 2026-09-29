@@ -59,30 +59,52 @@ class Module extends AbstractModule {
 	 * {@inheritdoc}
 	 */
 	public function settings_schema(): array {
+		$mode_options = array(
+			'allow'    => __( 'Allow', 'wp-superpowers' ),
+			'throttle' => __( 'Throttle', 'wp-superpowers' ),
+			'disable'  => __( 'Disable', 'wp-superpowers' ),
+		);
+
 		return array(
 			'frontend' => array(
 				'type'    => 'string',
 				'label'   => __( 'Frontend', 'wp-superpowers' ),
 				'default' => 'disable',
-				'options' => array( 'allow', 'throttle', 'disable' ),
+				'options' => $mode_options,
 			),
 			'admin'    => array(
 				'type'    => 'string',
 				'label'   => __( 'Admin (except post editor)', 'wp-superpowers' ),
 				'default' => 'throttle',
-				'options' => array( 'allow', 'throttle', 'disable' ),
+				'options' => $mode_options,
 			),
 			'editor'   => array(
 				'type'    => 'string',
 				'label'   => __( 'Post editor', 'wp-superpowers' ),
 				'default' => 'allow',
-				'options' => array( 'allow', 'throttle', 'disable' ),
+				'options' => $mode_options,
 			),
 			'interval' => array(
 				'type'        => 'integer',
 				'label'       => __( 'Throttle interval (seconds)', 'wp-superpowers' ),
 				'default'     => 60,
-				'description' => __( 'Used when mode is set to throttle.', 'wp-superpowers' ),
+				'description' => __( 'Used when any context is set to throttle.', 'wp-superpowers' ),
+				'show_if'     => array(
+					'any' => array(
+						array(
+							'field' => 'frontend',
+							'value' => 'throttle',
+						),
+						array(
+							'field' => 'admin',
+							'value' => 'throttle',
+						),
+						array(
+							'field' => 'editor',
+							'value' => 'throttle',
+						),
+					),
+				),
 			),
 		);
 	}

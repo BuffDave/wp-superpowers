@@ -188,6 +188,16 @@ class ModulesController extends AbstractRestController {
 					default:
 						$sanitized[ $key ] = sanitize_text_field( (string) $value );
 				}
+
+				if ( ! empty( $schema[ $key ]['options'] ) && is_array( $schema[ $key ]['options'] ) ) {
+					$options = $schema[ $key ]['options'];
+					$allowed = array_keys( $options ) !== range( 0, count( $options ) - 1 )
+						? array_keys( $options )
+						: array_values( $options );
+					if ( ! in_array( $sanitized[ $key ], $allowed, true ) ) {
+						$sanitized[ $key ] = $schema[ $key ]['default'] ?? '';
+					}
+				}
 			}
 			$existing = Settings::get_module_settings( $module->id() );
 			Settings::set_module_settings( $module->id(), array_merge( $existing, $sanitized ) );

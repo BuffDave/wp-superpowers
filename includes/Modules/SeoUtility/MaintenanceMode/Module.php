@@ -63,40 +63,66 @@ class Module extends AbstractModule {
 				'type'    => 'string',
 				'label'   => __( 'Page source', 'wp-superpowers' ),
 				'default' => 'builtin',
-				'options' => array( 'builtin', 'page', 'url' ),
+				'options' => array(
+					'builtin' => __( 'Built-in page', 'wp-superpowers' ),
+					'page'    => __( 'Existing WordPress page', 'wp-superpowers' ),
+					'url'     => __( 'External URL', 'wp-superpowers' ),
+				),
 			),
 			'page_id'      => array(
-				'type'        => 'page',
-				'label'       => __( 'Maintenance page', 'wp-superpowers' ),
-				'default'     => 0,
-				'description' => __( 'Published page to show visitors when Page source is "page".', 'wp-superpowers' ),
+				'type'    => 'page',
+				'label'   => __( 'Maintenance page', 'wp-superpowers' ),
+				'default' => 0,
+				'show_if' => array(
+					'field' => 'page_source',
+					'value' => 'page',
+				),
 			),
 			'external_url' => array(
-				'type'        => 'url',
-				'label'       => __( 'External URL', 'wp-superpowers' ),
-				'default'     => '',
-				'description' => __( 'Hosted landing page when Page source is "url".', 'wp-superpowers' ),
+				'type'    => 'url',
+				'label'   => __( 'External URL', 'wp-superpowers' ),
+				'default' => '',
+				'show_if' => array(
+					'field' => 'page_source',
+					'value' => 'url',
+				),
 			),
 			'title'        => array(
 				'type'    => 'string',
 				'label'   => __( 'Page title', 'wp-superpowers' ),
 				'default' => __( 'Coming Soon', 'wp-superpowers' ),
+				'show_if' => array(
+					'field' => 'page_source',
+					'value' => 'builtin',
+				),
 			),
 			'message'      => array(
 				'type'    => 'string',
 				'label'   => __( 'Message', 'wp-superpowers' ),
 				'default' => __( 'We are polishing something great. Please check back soon.', 'wp-superpowers' ),
 				'width'   => 'full',
+				'show_if' => array(
+					'field' => 'page_source',
+					'value' => 'builtin',
+				),
 			),
 			'bg_color'     => array(
-				'type'    => 'string',
+				'type'    => 'color',
 				'label'   => __( 'Background color', 'wp-superpowers' ),
 				'default' => '#0f172a',
+				'show_if' => array(
+					'field' => 'page_source',
+					'value' => 'builtin',
+				),
 			),
 			'text_color'   => array(
-				'type'    => 'string',
+				'type'    => 'color',
 				'label'   => __( 'Text color', 'wp-superpowers' ),
 				'default' => '#f8fafc',
+				'show_if' => array(
+					'field' => 'page_source',
+					'value' => 'builtin',
+				),
 			),
 		);
 	}

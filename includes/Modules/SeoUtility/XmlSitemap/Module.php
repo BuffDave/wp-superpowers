@@ -66,15 +66,22 @@ class Module extends AbstractModule {
 				'type'        => 'string',
 				'label'       => __( 'Sitemap source', 'wp-superpowers' ),
 				'default'     => 'core',
-				'options'     => array( 'core', 'superpowers' ),
+				'options'     => array(
+					'core'        => __( 'WordPress core', 'wp-superpowers' ),
+					'superpowers' => __( 'Superpowers', 'wp-superpowers' ),
+				),
 				'description' => __( 'Core uses /wp-sitemap.xml. Superpowers publishes a flat file and disables core sitemaps.', 'wp-superpowers' ),
 			),
 			'post_types'     => array(
 				'type'        => 'string',
 				'label'       => __( 'Post types (comma-separated)', 'wp-superpowers' ),
 				'default'     => 'post,page',
-				'description' => __( 'Used when Sitemap source is Superpowers. Example: post,page,product', 'wp-superpowers' ),
+				'description' => __( 'Example: post,page,product', 'wp-superpowers' ),
 				'width'       => 'full',
+				'show_if'     => array(
+					'field' => 'sitemap_source',
+					'value' => 'superpowers',
+				),
 			),
 		);
 	}

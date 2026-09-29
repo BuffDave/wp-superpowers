@@ -77,7 +77,10 @@ class Module extends AbstractModule {
 				'type'        => 'string',
 				'label'       => __( 'Transient cleanup', 'wp-superpowers' ),
 				'default'     => 'expired',
-				'options'     => array( 'expired', 'all' ),
+				'options'     => array(
+					'expired' => __( 'Expired only', 'wp-superpowers' ),
+					'all'     => __( 'All transients', 'wp-superpowers' ),
+				),
 				'description' => __( 'Expired uses WordPress core cleanup. All removes every transient.', 'wp-superpowers' ),
 			),
 		);

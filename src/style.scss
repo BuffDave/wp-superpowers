@@ -442,6 +442,35 @@
 	grid-column: 1 / -1;
 }
 
+.wps-color-field {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.wps-color-field__row {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+}
+
+.wps-color-field__swatch {
+	flex: 0 0 40px;
+	width: 40px;
+	height: 40px;
+	padding: 2px;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	background: #fff;
+	cursor: pointer;
+	box-sizing: border-box;
+}
+
+.wps-color-field .components-base-control {
+	flex: 1 1 auto;
+	margin-bottom: 0;
+}
+
 .wps-settings .components-text-control__input,
 .wps-settings .components-select-control__input,
 .wps-row .components-text-control__input,

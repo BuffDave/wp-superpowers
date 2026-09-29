@@ -64,16 +64,23 @@ class Module extends AbstractModule {
 				'type'    => 'string',
 				'label'   => __( 'Logo source', 'wp-superpowers' ),
 				'default' => 'custom',
-				'options' => array( 'custom', 'site_logo' ),
+				'options' => array(
+					'custom'    => __( 'Custom URL', 'wp-superpowers' ),
+					'site_logo' => __( 'Site logo from Customizer', 'wp-superpowers' ),
+				),
 			),
 			'logo_url'                => array(
 				'type'        => 'string',
 				'label'       => __( 'Logo URL', 'wp-superpowers' ),
 				'default'     => '',
 				'description' => __( 'URL of the logo image shown on the login page.', 'wp-superpowers' ),
+				'show_if'     => array(
+					'field' => 'logo_source',
+					'value' => 'custom',
+				),
 			),
 			'background'              => array(
-				'type'    => 'string',
+				'type'    => 'color',
 				'label'   => __( 'Background color', 'wp-superpowers' ),
 				'default' => '#f0f0f1',
 			),
@@ -84,7 +91,7 @@ class Module extends AbstractModule {
 				'description' => __( 'Optional full-page background image.', 'wp-superpowers' ),
 			),
 			'button_color'            => array(
-				'type'    => 'string',
+				'type'    => 'color',
 				'label'   => __( 'Button color', 'wp-superpowers' ),
 				'default' => '#2271b1',
 			),
